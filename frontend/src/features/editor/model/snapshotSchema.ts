@@ -43,6 +43,8 @@ const imageTransformSchema = z.object({
   offsetY: z.number(),
 });
 
+const effectPlacementSchema = z.enum(["under-image", "over-image", "under-stamp"]);
+
 const cutoutSchema = z.object({
   jobId: z.string().optional(),
   status: z.enum(["IDLE", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED"]),
@@ -118,6 +120,36 @@ const stampSchema = z.object({
   heightPx: z.number(),
 });
 
+const effectBaseShape = {
+  id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  widthPx: z.number(),
+  heightPx: z.number(),
+  rotation: z.number(),
+  opacity: z.number(),
+  zOrder: z.number(),
+  placement: effectPlacementSchema,
+} as const;
+
+const generatedEffectSchema = z.object({
+  ...effectBaseShape,
+  kind: z.literal("concentration"),
+  color: z.string(),
+  lineCount: z.number(),
+  innerRadiusRatio: z.number(),
+  strokeWidthPx: z.number(),
+});
+
+const imageEffectSchema = z.object({
+  ...effectBaseShape,
+  kind: z.literal("concentration-image"),
+  effectAssetId: z.string(),
+  imageUrl: z.string(),
+});
+
+const effectSchema = z.discriminatedUnion("kind", [generatedEffectSchema, imageEffectSchema]);
+
 const sessionSchema = z.object({
   sessionId: z.string(),
   status: z.enum(["UNLOADED", "EDITING", "SAVE_CONFIRMING", "SAVED"]),
@@ -151,12 +183,34 @@ const currentEditorStateSchema = z.object({
   ...editorStateBaseShape,
   imageTransform: imageTransformSchema,
   texts: z.array(currentTextSchema),
+  effects: z.array(effectSchema),
 });
 
 export const snapshotSchema = z.object({
-  schemaVersion: z.literal("1.4.0"),
+  schemaVersion: z.literal("1.6.0"),
   session: sessionSchema,
   editorState: currentEditorStateSchema,
+});
+
+export const legacySnapshotV150Schema = z.object({
+  schemaVersion: z.literal("1.5.0"),
+  session: sessionSchema,
+  editorState: z.object({
+    ...editorStateBaseShape,
+    imageTransform: imageTransformSchema,
+    texts: z.array(currentTextSchema),
+    effects: z.array(generatedEffectSchema),
+  }),
+});
+
+export const legacySnapshotV140Schema = z.object({
+  schemaVersion: z.literal("1.4.0"),
+  session: sessionSchema,
+  editorState: z.object({
+    ...editorStateBaseShape,
+    imageTransform: imageTransformSchema,
+    texts: z.array(currentTextSchema),
+  }),
 });
 
 export const legacySnapshotV130Schema = z.object({
@@ -214,6 +268,8 @@ export const legacySnapshotV100Schema = z.object({
 });
 
 export type SnapshotDocument = z.infer<typeof snapshotSchema>;
+export type LegacySnapshotV150Document = z.infer<typeof legacySnapshotV150Schema>;
+export type LegacySnapshotV140Document = z.infer<typeof legacySnapshotV140Schema>;
 export type LegacySnapshotV130Document = z.infer<typeof legacySnapshotV130Schema>;
 export type LegacySnapshotV120Document = z.infer<typeof legacySnapshotV120Schema>;
 export type LegacySnapshotDocument = z.infer<typeof legacySnapshotSchema>;

@@ -4,7 +4,7 @@ import { createSnapshotArchive, parseSnapshotArchive } from "../services/snapsho
 import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 describe("snapshotService", () => {
-  it("1.4.0 スナップショットでテキスト装飾と背景色を保存・復元する", async () => {
+  it("1.6.0 スナップショットでテキスト装飾と集中線を保存・復元する", async () => {
     const session = {
       sessionId: "sess_1",
       status: "EDITING" as const,
@@ -50,12 +50,44 @@ describe("snapshotService", () => {
         },
       ],
       stamps: [],
+      effects: [
+        {
+          id: "effect_1",
+          kind: "concentration" as const,
+          x: 24,
+          y: 12,
+          widthPx: 320,
+          heightPx: 240,
+          rotation: 12,
+          opacity: 0.72,
+          zOrder: 0,
+          placement: "under-stamp" as const,
+          color: "#111111",
+          lineCount: 48,
+          innerRadiusRatio: 0.22,
+          strokeWidthPx: 3,
+        },
+        {
+          id: "effect_2",
+          kind: "concentration-image" as const,
+          effectAssetId: "mangasozai_947",
+          imageUrl: "/effects/mangasozai/concentration-947.svg",
+          x: 40,
+          y: 24,
+          widthPx: 320,
+          heightPx: 180,
+          rotation: 0,
+          opacity: 0.68,
+          zOrder: 1,
+          placement: "over-image" as const,
+        },
+      ],
     };
 
     const archive = await createSnapshotArchive(session, editorState);
     const parsed = await parseSnapshotArchive(new File([archive], "snapshot.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.4.0");
+    expect(parsed.schemaVersion).toBe("1.6.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#dbeafe");
     expect(parsed.editorState.imageTransform).toEqual({ scale: 1.6, offsetX: -40, offsetY: -20 });
     expect(parsed.editorState.texts[0]).toMatchObject({
@@ -65,6 +97,16 @@ describe("snapshotService", () => {
       writingMode: "vertical",
       boxWidthPx: 240,
       boxHeightPx: 260,
+    });
+    expect(parsed.editorState.effects[0]).toMatchObject({
+      kind: "concentration",
+      placement: "under-stamp",
+      lineCount: 48,
+    });
+    expect(parsed.editorState.effects[1]).toMatchObject({
+      kind: "concentration-image",
+      effectAssetId: "mangasozai_947",
+      imageUrl: "/effects/mangasozai/concentration-947.svg",
     });
   });
 
@@ -123,9 +165,10 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy-v120.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.4.0");
+    expect(parsed.schemaVersion).toBe("1.6.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#ffffff");
     expect(parsed.editorState.imageTransform).toEqual({ scale: 1, offsetX: 0, offsetY: 0 });
+    expect(parsed.editorState.effects).toEqual([]);
     expect(parsed.editorState.texts[0]).toMatchObject({
       backgroundStyle: "thought-wave",
       backgroundColor: "#fff4cc",
@@ -185,9 +228,10 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy-v110.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.4.0");
+    expect(parsed.schemaVersion).toBe("1.6.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#ffffff");
     expect(parsed.editorState.imageTransform).toEqual({ scale: 1, offsetX: 0, offsetY: 0 });
+    expect(parsed.editorState.effects).toEqual([]);
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "bubble-right",
@@ -247,9 +291,10 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.4.0");
+    expect(parsed.schemaVersion).toBe("1.6.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#ffffff");
     expect(parsed.editorState.imageTransform).toEqual({ scale: 1, offsetX: 0, offsetY: 0 });
+    expect(parsed.editorState.effects).toEqual([]);
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "none",

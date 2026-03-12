@@ -1,10 +1,12 @@
 import { ExportPresetDto, StampAsset } from "../../../api/dto";
-import { CropState, ImageTransformState, PlacedStamp, TextElement } from "../../../app/store/editorStore";
+import { ConcentrationLineEffect, CropState, ImageTransformState, PlacedStamp, TextElement } from "../../../app/store/editorStore";
 import { CropInteractionMode, ToolMode } from "../../../app/store/uiStore";
 import { PenInspector } from "../../drawing/components/PenInspector";
 import { StampPalette } from "../../stamps/components/StampPalette";
 import { TextInspector } from "../../text/components/TextInspector";
 import { getPresetDisplayLabel } from "../utils/presetLabel";
+import { CONCENTRATION_EFFECT_ASSETS, ConcentrationEffectAsset } from "../constants/concentrationEffectAssets";
+import { ConcentrationEffectPalette } from "./ConcentrationEffectPalette";
 
 type EditorSidebarProps = {
   selectedTool: ToolMode;
@@ -19,6 +21,7 @@ type EditorSidebarProps = {
   stamps: StampAsset[];
   selectedText: TextElement | null;
   selectedStamp: PlacedStamp | null;
+  selectedEffect: ConcentrationLineEffect | null;
   onCropChange: (patch: Partial<CropState>) => void;
   onCropInteractionModeChange: (mode: CropInteractionMode) => void;
   onImageZoomChange: (scale: number) => void;
@@ -32,9 +35,24 @@ type EditorSidebarProps = {
   onAddStamp: (stamp: StampAsset) => void;
   onUpdateStamp: (patch: Partial<PlacedStamp>) => void;
   onRemoveStamp: () => void;
+  onAddConcentrationEffect: () => void;
+  onAddImageEffect: (asset: ConcentrationEffectAsset) => void;
+  onUpdateEffect: (patch: Partial<ConcentrationLineEffect>) => void;
+  onRemoveEffect: () => void;
 };
 
 export function EditorSidebar(props: EditorSidebarProps) {
+  const scaleSelectedImageEffect = (scaleFactor: number) => {
+    if (!props.selectedEffect || props.selectedEffect.kind !== "concentration-image") {
+      return;
+    }
+
+    props.onUpdateEffect({
+      widthPx: Math.max(80, Math.round(props.selectedEffect.widthPx * scaleFactor)),
+      heightPx: Math.max(80, Math.round(props.selectedEffect.heightPx * scaleFactor)),
+    });
+  };
+
   return (
     <aside className="panel sidebar">
       <h2 className="section-title">編集設定</h2>
@@ -149,6 +167,21 @@ export function EditorSidebar(props: EditorSidebarProps) {
 
       {props.selectedTool === "stamp" ? (
         <>
+          <div className="field-group">
+            <label>画像集中線</label>
+            <ConcentrationEffectPalette assets={CONCENTRATION_EFFECT_ASSETS} onSelect={props.onAddImageEffect} />
+          </div>
+
+          <div className="field-group">
+            <label>手動集中線</label>
+            <button type="button" onClick={props.onAddConcentrationEffect}>
+              手動集中線を追加
+            </button>
+            <p className="muted" style={{ margin: "8px 0 0" }}>
+              画像の下、画像の上、スタンプの下を切り替えられます。
+            </p>
+          </div>
+
           <StampPalette stamps={props.stamps} onSelect={props.onAddStamp} />
           {props.selectedStamp ? (
             <>
@@ -179,6 +212,138 @@ export function EditorSidebar(props: EditorSidebarProps) {
               <button className="secondary" onClick={props.onRemoveStamp}>
                 選択スタンプを削除
               </button>
+            </>
+          ) : null}
+          {props.selectedEffect ? (
+            <>
+              <div className="field-group" style={{ marginTop: 16 }}>
+                <label>集中線の配置</label>
+                <select
+                  value={props.selectedEffect.placement}
+                  onChange={(event) =>
+                    props.onUpdateEffect({
+                      placement: event.target.value as ConcentrationLineEffect["placement"],
+                    })
+                  }
+                >
+                  <option value="under-image">画像の下</option>
+                  <option value="over-image">画像の上</option>
+                  <option value="under-stamp">スタンプの下</option>
+                </select>
+              </div>
+              {props.selectedEffect.kind === "concentration-image" ? (
+                <>
+                  <p className="muted" style={{ marginTop: 0 }}>
+                    画像素材の集中線です。サイズ、回転、不透明度、配置を調整できます。
+                  </p>
+                  <div className="field-inline" style={{ marginBottom: 16 }}>
+                    <button className="secondary" type="button" onClick={() => scaleSelectedImageEffect(0.9)}>
+                      90%
+                    </button>
+                    <button className="secondary" type="button" onClick={() => scaleSelectedImageEffect(1.1)}>
+                      110%
+                    </button>
+                    <button className="secondary" type="button" onClick={props.onRemoveEffect}>
+                      画像集中線を削除
+                    </button>
+                  </div>
+                </>
+              ) : null}
+              <div className="field-inline">
+                <div className="field-group">
+                  <label>幅</label>
+                  <input
+                    type="number"
+                    min={80}
+                    max={1600}
+                    value={props.selectedEffect.widthPx}
+                    onChange={(event) => props.onUpdateEffect({ widthPx: Number(event.target.value) })}
+                  />
+                </div>
+                <div className="field-group">
+                  <label>高さ</label>
+                  <input
+                    type="number"
+                    min={80}
+                    max={1600}
+                    value={props.selectedEffect.heightPx}
+                    onChange={(event) => props.onUpdateEffect({ heightPx: Number(event.target.value) })}
+                  />
+                </div>
+              </div>
+              <div className="field-inline">
+                <div className="field-group">
+                  <label>回転</label>
+                  <input
+                    type="number"
+                    step={1}
+                    min={-180}
+                    max={180}
+                    value={props.selectedEffect.rotation}
+                    onChange={(event) => props.onUpdateEffect({ rotation: Number(event.target.value) })}
+                  />
+                </div>
+                <div className="field-group">
+                  <label>不透明度</label>
+                  <input
+                    type="number"
+                    step={0.05}
+                    min={0.1}
+                    max={1}
+                    value={props.selectedEffect.opacity}
+                    onChange={(event) => props.onUpdateEffect({ opacity: Number(event.target.value) })}
+                  />
+                </div>
+              </div>
+              {props.selectedEffect.kind === "concentration" ? (
+                <>
+                  <div className="field-inline">
+                    <div className="field-group">
+                      <label>本数</label>
+                      <input
+                        type="number"
+                        min={12}
+                        max={180}
+                        value={props.selectedEffect.lineCount}
+                        onChange={(event) => props.onUpdateEffect({ lineCount: Number(event.target.value) })}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label>線幅</label>
+                      <input
+                        type="number"
+                        step={0.5}
+                        min={1}
+                        max={20}
+                        value={props.selectedEffect.strokeWidthPx}
+                        onChange={(event) => props.onUpdateEffect({ strokeWidthPx: Number(event.target.value) })}
+                      />
+                    </div>
+                  </div>
+                  <div className="field-inline">
+                    <div className="field-group">
+                      <label>中心の抜き</label>
+                      <input
+                        type="number"
+                        step={0.05}
+                        min={0.05}
+                        max={0.8}
+                        value={props.selectedEffect.innerRadiusRatio}
+                        onChange={(event) => props.onUpdateEffect({ innerRadiusRatio: Number(event.target.value) })}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label>線色</label>
+                      <input type="color" value={props.selectedEffect.color} onChange={(event) => props.onUpdateEffect({ color: event.target.value })} />
+                    </div>
+                  </div>
+                </>
+              ) : null}
+              {props.selectedEffect.kind === "concentration" ? (
+                <button className="secondary" type="button" onClick={props.onRemoveEffect}>
+                  手動集中線を削除
+                </button>
+              ) : null}
             </>
           ) : null}
         </>

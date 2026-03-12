@@ -17,6 +17,7 @@ import { buildCropRectForPreset, clampCropRect } from "../utils/cropFrame";
 import { clampImageScale, zoomImageTransform } from "../utils/imageTransform";
 import { dedupePresetsByDisplay, getPresetDisplayLabel, resolvePresetOptionId } from "../utils/presetLabel";
 import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
+import { ConcentrationEffectAsset } from "../constants/concentrationEffectAssets";
 
 export function EditorPage() {
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -51,6 +52,9 @@ export function EditorPage() {
   const addStamp = useEditorStore((state) => state.addStamp);
   const updateStamp = useEditorStore((state) => state.updateStamp);
   const removeStamp = useEditorStore((state) => state.removeStamp);
+  const addEffect = useEditorStore((state) => state.addEffect);
+  const updateEffect = useEditorStore((state) => state.updateEffect);
+  const removeEffect = useEditorStore((state) => state.removeEffect);
   const selectedElementId = useUiStore((state) => state.selectedElementId);
   const setSelectedElementId = useUiStore((state) => state.setSelectedElementId);
   const toast = useUiStore((state) => state.toast);
@@ -84,6 +88,10 @@ export function EditorPage() {
   const selectedStamp = useMemo(
     () => editorState.stamps.find((item) => item.id === selectedElementId) ?? null,
     [editorState.stamps, selectedElementId]
+  );
+  const selectedEffect = useMemo(
+    () => editorState.effects.find((item) => item.id === selectedElementId) ?? null,
+    [editorState.effects, selectedElementId]
   );
   const sizePresets = useMemo(() => presets.filter((preset) => preset.category === "LINE_STAMP"), [presets]);
   const visibleSizePresets = useMemo(() => dedupePresetsByDisplay(sizePresets), [sizePresets]);
@@ -128,6 +136,30 @@ export function EditorPage() {
     setImageTransform(zoomImageTransform(editorState.imageTransform, clampedScale, anchorX, anchorY));
   };
 
+  const addImageEffect = (asset: ConcentrationEffectAsset) => {
+    const id = `effect_${crypto.randomUUID()}`;
+    const maxWidth = Math.round(session.canvas.widthPx * 0.82);
+    const widthPx = Math.min(asset.defaultWidthPx, maxWidth);
+    const heightPx = Math.round((asset.defaultHeightPx * widthPx) / asset.defaultWidthPx);
+
+    addEffect({
+      id,
+      kind: "concentration-image",
+      effectAssetId: asset.effectAssetId,
+      imageUrl: asset.imageUrl,
+      x: Math.round((session.canvas.widthPx - widthPx) / 2),
+      y: Math.round((session.canvas.heightPx - heightPx) / 2),
+      widthPx,
+      heightPx,
+      rotation: 0,
+      opacity: 0.72,
+      zOrder: editorState.effects.length,
+      placement: "over-image",
+    });
+    setSelectedElementId(id);
+    pushHistorySnapshot();
+  };
+
   return (
     <div className="page-shell">
       {toast ? <div className={`message ${toast.type}`}>{toast.message}</div> : null}
@@ -158,6 +190,7 @@ export function EditorPage() {
           stamps={stamps}
           selectedText={selectedText}
           selectedStamp={selectedStamp}
+          selectedEffect={selectedEffect}
           onCropChange={(patch) => {
             if (!editorState.crop) return;
             setCrop(clampCropRect({ ...editorState.crop, ...patch }, session.canvas.widthPx, session.canvas.heightPx));
@@ -236,6 +269,41 @@ export function EditorPage() {
             setSelectedElementId(null);
             pushHistorySnapshot();
           }}
+          onAddConcentrationEffect={() => {
+            const id = `effect_${crypto.randomUUID()}`;
+            const widthPx = Math.round(session.canvas.widthPx * 0.72);
+            const heightPx = Math.round(session.canvas.heightPx * 0.72);
+            addEffect({
+              id,
+              kind: "concentration",
+              x: Math.round((session.canvas.widthPx - widthPx) / 2),
+              y: Math.round((session.canvas.heightPx - heightPx) / 2),
+              widthPx,
+              heightPx,
+              rotation: 0,
+              opacity: 0.72,
+              zOrder: editorState.effects.length,
+              placement: "over-image",
+              color: "#111111",
+              lineCount: 48,
+              innerRadiusRatio: 0.2,
+              strokeWidthPx: 3,
+            });
+            setSelectedElementId(id);
+            pushHistorySnapshot();
+          }}
+          onAddImageEffect={addImageEffect}
+          onUpdateEffect={(patch) => {
+            if (!selectedEffect) return;
+            updateEffect(selectedEffect.id, patch);
+            pushHistorySnapshot();
+          }}
+          onRemoveEffect={() => {
+            if (!selectedEffect) return;
+            removeEffect(selectedEffect.id);
+            setSelectedElementId(null);
+            pushHistorySnapshot();
+          }}
         />
 
         <section className="panel canvas-panel">
@@ -277,6 +345,7 @@ export function EditorPage() {
             strokes={editorState.strokes}
             texts={editorState.texts}
             stamps={editorState.stamps}
+            effects={editorState.effects}
             activePreset={activePreset}
             selectedTool={selectedTool}
             selectedElementId={selectedElementId}
@@ -300,6 +369,10 @@ export function EditorPage() {
             }}
             onMoveStamp={(id, patch) => {
               updateStamp(id, patch);
+              pushHistorySnapshot();
+            }}
+            onMoveEffect={(id, patch) => {
+              updateEffect(id, patch);
               pushHistorySnapshot();
             }}
           />

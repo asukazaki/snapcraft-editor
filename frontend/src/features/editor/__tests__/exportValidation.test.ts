@@ -15,6 +15,7 @@ describe("validateExportCondition", () => {
         strokes: [],
         texts: [],
         stamps: [],
+        effects: [],
       },
       {
         presetId: "line",

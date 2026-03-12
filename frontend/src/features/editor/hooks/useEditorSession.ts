@@ -19,6 +19,7 @@ export function useEditorSession() {
   const penThickness = useEditorStore((state) => state.penThickness);
   const texts = useEditorStore((state) => state.texts);
   const stamps = useEditorStore((state) => state.stamps);
+  const effects = useEditorStore((state) => state.effects);
   const strokes = useEditorStore((state) => state.strokes);
   const selectedTool = useUiStore((state) => state.selectedTool);
   const cropInteractionMode = useUiStore((state) => state.cropInteractionMode);
@@ -39,6 +40,7 @@ export function useEditorSession() {
     penThickness,
     texts,
     stamps,
+    effects,
     strokes,
   };
 

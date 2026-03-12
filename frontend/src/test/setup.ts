@@ -49,6 +49,7 @@ afterEach(() => {
     strokes: [],
     texts: [],
     stamps: [],
+    effects: [],
   });
   useHistoryStore.setState({
     past: [],

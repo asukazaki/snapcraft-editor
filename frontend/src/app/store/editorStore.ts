@@ -64,6 +64,36 @@ export type PlacedStamp = {
   heightPx: number;
 };
 
+export type EffectPlacement = "under-image" | "over-image" | "under-stamp";
+
+type BaseConcentrationEffect = {
+  id: string;
+  x: number;
+  y: number;
+  widthPx: number;
+  heightPx: number;
+  rotation: number;
+  opacity: number;
+  zOrder: number;
+  placement: EffectPlacement;
+};
+
+export type GeneratedConcentrationLineEffect = BaseConcentrationEffect & {
+  kind: "concentration";
+  color: string;
+  lineCount: number;
+  innerRadiusRatio: number;
+  strokeWidthPx: number;
+};
+
+export type ImageConcentrationEffect = BaseConcentrationEffect & {
+  kind: "concentration-image";
+  effectAssetId: string;
+  imageUrl: string;
+};
+
+export type ConcentrationLineEffect = GeneratedConcentrationLineEffect | ImageConcentrationEffect;
+
 export type EditorSerializableState = {
   crop: CropState | null;
   imageTransform: ImageTransformState;
@@ -75,6 +105,7 @@ export type EditorSerializableState = {
   strokes: Stroke[];
   texts: TextElement[];
   stamps: PlacedStamp[];
+  effects: ConcentrationLineEffect[];
 };
 
 type EditorStore = EditorSerializableState & {
@@ -93,6 +124,9 @@ type EditorStore = EditorSerializableState & {
   addStamp: (stamp: PlacedStamp) => void;
   updateStamp: (id: string, patch: Partial<PlacedStamp>) => void;
   removeStamp: (id: string) => void;
+  addEffect: (effect: ConcentrationLineEffect) => void;
+  updateEffect: (id: string, patch: Partial<ConcentrationLineEffect>) => void;
+  removeEffect: (id: string) => void;
 };
 
 const initialState: EditorSerializableState = {
@@ -110,6 +144,7 @@ const initialState: EditorSerializableState = {
   strokes: [],
   texts: [],
   stamps: [],
+  effects: [],
 };
 
 export const useEditorStore = create<EditorStore>((set) => ({
@@ -131,6 +166,20 @@ export const useEditorStore = create<EditorStore>((set) => ({
   updateStamp: (id, patch) =>
     set((state) => ({ stamps: state.stamps.map((item) => (item.id === id ? { ...item, ...patch } : item)) })),
   removeStamp: (id) => set((state) => ({ stamps: state.stamps.filter((item) => item.id !== id) })),
+  addEffect: (effect) => set((state) => ({ effects: [...state.effects, effect] })),
+  updateEffect: (id, patch) =>
+    set((state) => ({
+      effects: state.effects.map((item) => {
+        if (item.id !== id) {
+          return item;
+        }
+        if (item.kind === "concentration-image") {
+          return { ...item, ...(patch as Partial<ImageConcentrationEffect>) };
+        }
+        return { ...item, ...(patch as Partial<GeneratedConcentrationLineEffect>) };
+      }),
+    })),
+  removeEffect: (id) => set((state) => ({ effects: state.effects.filter((item) => item.id !== id) })),
 }));
 
 export function getEditorSnapshot(): EditorSerializableState {
@@ -146,5 +195,6 @@ export function getEditorSnapshot(): EditorSerializableState {
     strokes: state.strokes.map((stroke) => ({ ...stroke, points: [...stroke.points] })),
     texts: state.texts.map((text) => ({ ...text })),
     stamps: state.stamps.map((stamp) => ({ ...stamp })),
+    effects: state.effects.map((effect) => ({ ...effect })),
   };
 }

@@ -41,7 +41,7 @@ describe("useUploadFile", () => {
       bootstrapError: null,
     });
 
-    vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue("uuid-123");
+    vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue("123e4567-e89b-12d3-a456-426614174000");
     mockedReadFileAsDataUrl.mockResolvedValue("data:image/png;base64,encoded");
     mockedLoadImageMeta.mockResolvedValue({ widthPx: 1200, heightPx: 800 });
     mockedFitCanvasSize.mockReturnValue({ widthPx: 960, heightPx: 640 });
@@ -83,7 +83,7 @@ describe("useUploadFile", () => {
     expect(mockedLoadImageMeta).toHaveBeenCalledWith("data:image/png;base64,encoded");
     expect(mockedFitCanvasSize).toHaveBeenCalledWith(1200, 800);
     expect(loaded.session).toMatchObject({
-      sessionId: "sess_uuid-123",
+      sessionId: "sess_123e4567-e89b-12d3-a456-426614174000",
       status: "EDITING",
       sourceImage: {
         fileName: "sample.png",
@@ -109,11 +109,13 @@ describe("useUploadFile", () => {
       strokes: [],
       texts: [],
       stamps: [],
+      effects: [],
     });
   });
 
   it("スナップショット読込時は parseSnapshotArchive の結果を返す", async () => {
     const snapshot = {
+      schemaVersion: "1.6.0" as const,
       session: {
         sessionId: "sess_snapshot",
         status: "EDITING" as const,
@@ -141,13 +143,17 @@ describe("useUploadFile", () => {
         strokes: [],
         texts: [],
         stamps: [],
+        effects: [],
       },
     };
     mockedParseSnapshotArchive.mockResolvedValue(snapshot);
     const { result } = renderHook(() => useUploadFile());
     const file = new File(["zip"], "saved.zip", { type: "application/zip" });
 
-    await expect(result.current.loadSnapshotFile(file)).resolves.toEqual(snapshot);
+    await expect(result.current.loadSnapshotFile(file)).resolves.toEqual({
+      session: snapshot.session,
+      editorState: snapshot.editorState,
+    });
     expect(mockedParseSnapshotArchive).toHaveBeenCalledWith(file);
   });
 });

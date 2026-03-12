@@ -32,6 +32,7 @@ function buildDefaultEditorState(crop: CropState): EditorSerializableState {
     strokes: [],
     texts: [],
     stamps: [],
+    effects: [],
   };
 }
 

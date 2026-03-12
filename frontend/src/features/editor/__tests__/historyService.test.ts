@@ -35,6 +35,7 @@ describe("historyService", () => {
         },
       ],
       stamps: [],
+      effects: [],
     });
   });
 
@@ -49,6 +50,22 @@ describe("historyService", () => {
       boxWidthPx: 260,
       boxHeightPx: 280,
     });
+    useEditorStore.getState().addEffect({
+      id: "effect_1",
+      kind: "concentration",
+      x: 20,
+      y: 20,
+      widthPx: 200,
+      heightPx: 200,
+      rotation: 10,
+      opacity: 0.7,
+      zOrder: 0,
+      placement: "over-image",
+      color: "#111111",
+      lineCount: 40,
+      innerRadiusRatio: 0.2,
+      strokeWidthPx: 3,
+    });
     pushHistorySnapshot();
 
     const latest = useHistoryStore.getState().past.at(-1);
@@ -61,6 +78,11 @@ describe("historyService", () => {
       writingMode: "vertical",
       boxWidthPx: 260,
       boxHeightPx: 280,
+    });
+    expect(latest?.effects[0]).toMatchObject({
+      kind: "concentration",
+      placement: "over-image",
+      lineCount: 40,
     });
   });
 });

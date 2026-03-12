@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import Konva from "konva";
-import { Circle, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from "react-konva";
+import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from "react-konva";
 import { ExportPresetDto, GuideMarginDto } from "../../../api/dto";
-import { CropState, ImageTransformState, PlacedStamp, Stroke, TextElement } from "../../../app/store/editorStore";
+import { ConcentrationLineEffect, CropState, ImageTransformState, PlacedStamp, Stroke, TextElement } from "../../../app/store/editorStore";
 import { CropInteractionMode, ToolMode } from "../../../app/store/uiStore";
 import { clampCropRect, CropResizeDirection, resizeCropRect } from "../utils/cropFrame";
 import { getPresetDisplayLabel } from "../utils/presetLabel";
@@ -59,6 +59,105 @@ function getImageRect(transform: ImageTransformState, canvasWidth: number, canva
   };
 }
 
+function buildConcentrationLinePoints(effect: ConcentrationLineEffect, index: number) {
+  if (effect.kind !== "concentration") {
+    return [0, 0, 0, 0];
+  }
+  const widthPx = Math.max(40, effect.widthPx);
+  const heightPx = Math.max(40, effect.heightPx);
+  const lineCount = Math.max(12, Math.round(effect.lineCount));
+  const centerX = widthPx / 2;
+  const centerY = heightPx / 2;
+  const maxRadius = Math.sqrt(centerX ** 2 + centerY ** 2);
+  const angle = (Math.PI * 2 * index) / lineCount;
+  const startRadius = maxRadius * Math.min(0.8, Math.max(0.05, effect.innerRadiusRatio)) * (0.84 + (index % 5) * 0.04);
+  const endRadius = maxRadius * (0.88 + (index % 4) * 0.04);
+
+  return [
+    centerX + Math.cos(angle) * startRadius,
+    centerY + Math.sin(angle) * startRadius,
+    centerX + Math.cos(angle) * endRadius,
+    centerY + Math.sin(angle) * endRadius,
+  ];
+}
+
+function getStrokeWidth(effect: ConcentrationLineEffect, index: number) {
+  if (effect.kind !== "concentration") {
+    return 1;
+  }
+  return Math.max(1, effect.strokeWidthPx) * (0.8 + (index % 4) * 0.12);
+}
+
+type ConcentrationLineNodeProps = {
+  effect: ConcentrationLineEffect;
+  selected: boolean;
+  onSelect: () => void;
+  onMove: (patch: Partial<ConcentrationLineEffect>) => void;
+};
+
+function ConcentrationLineNode({ effect, selected, onSelect, onMove }: ConcentrationLineNodeProps) {
+  const widthPx = Math.max(40, effect.widthPx);
+  const heightPx = Math.max(40, effect.heightPx);
+  const lineCount = effect.kind === "concentration" ? Math.max(12, Math.round(effect.lineCount)) : 0;
+  const effectImage = useImageElement(effect.kind === "concentration-image" ? effect.imageUrl : undefined);
+  const linePoints = useMemo(
+    () =>
+      effect.kind === "concentration"
+        ? Array.from({ length: lineCount }, (_, index) => buildConcentrationLinePoints({ ...effect, widthPx, heightPx, lineCount }, index))
+        : [],
+    [effect, heightPx, lineCount, widthPx]
+  );
+
+  return (
+    <Group
+      x={effect.x + widthPx / 2}
+      y={effect.y + heightPx / 2}
+      offsetX={widthPx / 2}
+      offsetY={heightPx / 2}
+      rotation={effect.rotation}
+      opacity={effect.opacity}
+      draggable
+      onClick={onSelect}
+      onTap={onSelect}
+      onDragEnd={(event) =>
+        onMove({
+          x: event.target.x() - widthPx / 2,
+          y: event.target.y() - heightPx / 2,
+        })
+      }
+    >
+      <Rect x={0} y={0} width={widthPx} height={heightPx} fill="rgba(255,255,255,0.001)" />
+      {effect.kind === "concentration"
+        ? linePoints.map((points, index) => (
+            <Line
+              key={`${effect.id}_${index}`}
+              points={points}
+              stroke={effect.color}
+              strokeWidth={getStrokeWidth(effect, index)}
+              lineCap="round"
+              listening={false}
+            />
+          ))
+        : null}
+      {effect.kind === "concentration-image" && effectImage ? (
+        <KonvaImage image={effectImage} x={0} y={0} width={widthPx} height={heightPx} listening={false} />
+      ) : null}
+      {selected ? (
+        <Rect
+          x={0}
+          y={0}
+          width={widthPx}
+          height={heightPx}
+          stroke="#ef476f"
+          strokeWidth={2}
+          dash={[10, 6]}
+          listening={false}
+        />
+      ) : null}
+    </Group>
+  );
+}
+
 type CanvasStageProps = {
   stageRef: RefObject<Konva.Stage | null>;
   width: number;
@@ -73,6 +172,7 @@ type CanvasStageProps = {
   strokes: Stroke[];
   texts: TextElement[];
   stamps: PlacedStamp[];
+  effects: ConcentrationLineEffect[];
   activePreset: ExportPresetDto | null;
   selectedTool: ToolMode;
   selectedElementId: string | null;
@@ -89,6 +189,7 @@ type CanvasStageProps = {
   onCommitStroke: (stroke: Stroke) => void;
   onMoveText: (id: string, patch: Partial<TextElement>) => void;
   onMoveStamp: (id: string, patch: Partial<PlacedStamp>) => void;
+  onMoveEffect: (id: string, patch: Partial<ConcentrationLineEffect>) => void;
 };
 
 export function CanvasStage(props: CanvasStageProps) {
@@ -115,6 +216,24 @@ export function CanvasStage(props: CanvasStageProps) {
   );
 
   const crop = props.crop ? clampCropRect(props.crop, props.width, props.height) : null;
+  const sortedEffects = useMemo(
+    () => [...props.effects].sort((left, right) => left.zOrder - right.zOrder),
+    [props.effects]
+  );
+  const underImageEffects = useMemo(
+    () => sortedEffects.filter((effect) => effect.placement === "under-image"),
+    [sortedEffects]
+  );
+  const overImageEffects = useMemo(
+    () => sortedEffects.filter((effect) => effect.placement === "over-image"),
+    [sortedEffects]
+  );
+  const underStampEffects = useMemo(
+    () => sortedEffects.filter((effect) => effect.placement === "under-stamp"),
+    [sortedEffects]
+  );
+  const sortedTexts = useMemo(() => [...props.texts].sort((left, right) => left.zOrder - right.zOrder), [props.texts]);
+  const sortedStamps = useMemo(() => [...props.stamps].sort((left, right) => left.zOrder - right.zOrder), [props.stamps]);
   const imageRect = useMemo(
     () => getImageRect(props.imageTransform, props.width, props.height),
     [props.height, props.imageTransform, props.width]
@@ -212,6 +331,15 @@ export function CanvasStage(props: CanvasStageProps) {
       >
         <Layer>
           <Rect x={0} y={0} width={props.width} height={props.height} fill={props.canvasBackgroundColor} />
+          {underImageEffects.map((effect) => (
+            <ConcentrationLineNode
+              key={effect.id}
+              effect={effect}
+              selected={props.selectedElementId === effect.id}
+              onSelect={() => props.onSelectElement(effect.id)}
+              onMove={(patch) => props.onMoveEffect(effect.id, patch)}
+            />
+          ))}
           {sourceImage && showSourceLayer ? (
             <KonvaImage
               image={sourceImage}
@@ -226,6 +354,15 @@ export function CanvasStage(props: CanvasStageProps) {
           {cutoutImage ? (
             <KonvaImage image={cutoutImage} x={imageRect.x} y={imageRect.y} width={imageRect.width} height={imageRect.height} />
           ) : null}
+          {overImageEffects.map((effect) => (
+            <ConcentrationLineNode
+              key={effect.id}
+              effect={effect}
+              selected={props.selectedElementId === effect.id}
+              onSelect={() => props.onSelectElement(effect.id)}
+              onMove={(patch) => props.onMoveEffect(effect.id, patch)}
+            />
+          ))}
         </Layer>
 
         <Layer>
@@ -253,7 +390,17 @@ export function CanvasStage(props: CanvasStageProps) {
         </Layer>
 
         <Layer>
-          {props.texts.map((text) => (
+          {underStampEffects.map((effect) => (
+            <ConcentrationLineNode
+              key={effect.id}
+              effect={effect}
+              selected={props.selectedElementId === effect.id}
+              onSelect={() => props.onSelectElement(effect.id)}
+              onMove={(patch) => props.onMoveEffect(effect.id, patch)}
+            />
+          ))}
+
+          {sortedTexts.map((text) => (
             <CanvasTextElement
               key={text.id}
               text={text}
@@ -263,7 +410,7 @@ export function CanvasStage(props: CanvasStageProps) {
             />
           ))}
 
-          {props.stamps.map((stamp) => (
+          {sortedStamps.map((stamp) => (
             <KonvaImage
               key={stamp.id}
               image={stampImages[stamp.id]}
