@@ -12,6 +12,7 @@ backend/**/__pycache__/
 
 # Python local data
 backend/data/
+backend/backend/data/
 
 # Frontend
 frontend/node_modules/
