@@ -167,21 +167,6 @@ export function EditorSidebar(props: EditorSidebarProps) {
 
       {props.selectedTool === "stamp" ? (
         <>
-          <div className="field-group">
-            <label>画像集中線</label>
-            <ConcentrationEffectPalette assets={CONCENTRATION_EFFECT_ASSETS} onSelect={props.onAddImageEffect} />
-          </div>
-
-          <div className="field-group">
-            <label>手動集中線</label>
-            <button type="button" onClick={props.onAddConcentrationEffect}>
-              手動集中線を追加
-            </button>
-            <p className="muted" style={{ margin: "8px 0 0" }}>
-              画像の下、画像の上、スタンプの下を切り替えられます。
-            </p>
-          </div>
-
           <StampPalette stamps={props.stamps} onSelect={props.onAddStamp} />
           {props.selectedStamp ? (
             <>
@@ -214,6 +199,25 @@ export function EditorSidebar(props: EditorSidebarProps) {
               </button>
             </>
           ) : null}
+        </>
+      ) : null}
+
+      {props.selectedTool === "effect" ? (
+        <>
+          <div className="field-group">
+            <label>画像集中線</label>
+            <ConcentrationEffectPalette assets={CONCENTRATION_EFFECT_ASSETS} onSelect={props.onAddImageEffect} />
+          </div>
+
+          <div className="field-group">
+            <label>手動集中線</label>
+            <button type="button" onClick={props.onAddConcentrationEffect}>
+              手動集中線を追加
+            </button>
+            <p className="muted" style={{ margin: "8px 0 0" }}>
+              画像の下、画像の上、スタンプの下を切り替えられます。
+            </p>
+          </div>
           {props.selectedEffect ? (
             <>
               <div className="field-group" style={{ marginTop: 16 }}>
@@ -349,7 +353,7 @@ export function EditorSidebar(props: EditorSidebarProps) {
         </>
       ) : null}
 
-      {props.selectedTool === "select" ? <p className="muted">キャンバス上のテキストやスタンプを選択して移動できます。</p> : null}
+      {props.selectedTool === "select" ? <p className="muted">キャンバス上のテキスト、スタンプ、集中線を選択して移動できます。</p> : null}
 
       <div className="field-group" style={{ marginTop: 16 }}>
         <label>切り抜き背景色</label>

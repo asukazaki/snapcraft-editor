@@ -19,6 +19,7 @@ const tools: Array<{ id: ToolMode; label: string }> = [
   { id: "pen", label: "ペン" },
   { id: "text", label: "テキスト" },
   { id: "stamp", label: "スタンプ" },
+  { id: "effect", label: "集中線" },
   { id: "blur", label: "ぼかし" },
 ];
 

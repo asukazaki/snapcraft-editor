@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ToolMode = "select" | "crop" | "pen" | "text" | "stamp" | "blur";
+export type ToolMode = "select" | "crop" | "pen" | "text" | "stamp" | "effect" | "blur";
 
 type Toast = {
   type: "info" | "error";
