@@ -61,6 +61,7 @@ export type PlacedStamp = {
 export type EditorSerializableState = {
   crop: CropState | null;
   cutout: CutoutState;
+  canvasBackgroundColor: string;
   blurStrength: number;
   penColor: string;
   penThickness: number;
@@ -74,6 +75,7 @@ type EditorStore = EditorSerializableState & {
   replaceAll: (state: EditorSerializableState) => void;
   setCrop: (crop: CropState) => void;
   setCutoutState: (cutout: Partial<CutoutState>) => void;
+  setCanvasBackgroundColor: (value: string) => void;
   setBlurStrength: (value: number) => void;
   setPenStyle: (color: string, thickness: number) => void;
   addStroke: (stroke: Stroke) => void;
@@ -88,6 +90,7 @@ type EditorStore = EditorSerializableState & {
 const initialState: EditorSerializableState = {
   crop: null,
   cutout: { status: "IDLE" },
+  canvasBackgroundColor: "#ffffff",
   blurStrength: 0,
   penColor: "#d62828",
   penThickness: 6,
@@ -102,6 +105,7 @@ export const useEditorStore = create<EditorStore>((set) => ({
   replaceAll: (state) => set({ ...state }),
   setCrop: (crop) => set({ crop }),
   setCutoutState: (cutout) => set((state) => ({ cutout: { ...state.cutout, ...cutout } })),
+  setCanvasBackgroundColor: (canvasBackgroundColor) => set({ canvasBackgroundColor }),
   setBlurStrength: (value) => set({ blurStrength: value }),
   setPenStyle: (color, thickness) => set({ penColor: color, penThickness: thickness }),
   addStroke: (stroke) => set((state) => ({ strokes: [...state.strokes, stroke] })),
@@ -120,6 +124,7 @@ export function getEditorSnapshot(): EditorSerializableState {
   return {
     crop: state.crop ? { ...state.crop } : null,
     cutout: { ...state.cutout },
+    canvasBackgroundColor: state.canvasBackgroundColor,
     blurStrength: state.blurStrength,
     penColor: state.penColor,
     penThickness: state.penThickness,

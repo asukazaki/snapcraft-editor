@@ -123,11 +123,6 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
               ))}
             </select>
           </div>
-          {!backgroundColorEditable && selectedText.backgroundStyle !== "none" ? (
-            <p className="muted" style={{ marginTop: 8 }}>
-              画像吹き出しは素材色のまま使用します。
-            </p>
-          ) : null}
         </>
       ) : (
         <p className="muted">キャンバス上のテキストを選択すると詳細を編集できます。</p>

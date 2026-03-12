@@ -23,6 +23,7 @@ export function EditorPage() {
   const stamps = useAppStore((state) => state.stamps);
   const presets = useAppStore((state) => state.presets);
   const setCrop = useEditorStore((state) => state.setCrop);
+  const setCanvasBackgroundColor = useEditorStore((state) => state.setCanvasBackgroundColor);
   const setBlurStrength = useEditorStore((state) => state.setBlurStrength);
   const setPenStyle = useEditorStore((state) => state.setPenStyle);
   const addStroke = useEditorStore((state) => state.addStroke);
@@ -119,6 +120,7 @@ export function EditorPage() {
           selectedTool={selectedTool}
           crop={editorState.crop}
           activePreset={activePreset}
+          canvasBackgroundColor={editorState.canvasBackgroundColor}
           blurStrength={editorState.blurStrength}
           penColor={editorState.penColor}
           penThickness={editorState.penThickness}
@@ -128,6 +130,10 @@ export function EditorPage() {
           onCropChange={(patch) => {
             if (!editorState.crop) return;
             setCrop(clampCropRect({ ...editorState.crop, ...patch }, session.canvas.widthPx, session.canvas.heightPx));
+            pushHistorySnapshot();
+          }}
+          onCanvasBackgroundColorChange={(value) => {
+            setCanvasBackgroundColor(value);
             pushHistorySnapshot();
           }}
           onBlurChange={(value) => {
@@ -228,6 +234,7 @@ export function EditorPage() {
             width={session.canvas.widthPx}
             height={session.canvas.heightPx}
             sourceImageUrl={session.sourceImage.dataUrl}
+            canvasBackgroundColor={editorState.canvasBackgroundColor}
             crop={editorState.crop}
             cutoutImageUrl={editorState.cutout.resultImageUrl}
             blurStrength={editorState.blurStrength}

@@ -7,6 +7,7 @@ describe("validateExportCondition", () => {
       {
         crop: { x: 0, y: 0, width: 100, height: 100 },
         cutout: { status: "IDLE" },
+        canvasBackgroundColor: "#ffffff",
         blurStrength: 0,
         penColor: "#000",
         penThickness: 4,

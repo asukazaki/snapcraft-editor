@@ -20,6 +20,7 @@ function buildDefaultEditorState(crop: CropState): EditorSerializableState {
   return {
     crop,
     cutout: { status: "IDLE" },
+    canvasBackgroundColor: "#ffffff",
     blurStrength: 0,
     penColor: "#d62828",
     penThickness: 6,

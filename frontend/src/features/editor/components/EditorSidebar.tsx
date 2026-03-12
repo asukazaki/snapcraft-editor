@@ -9,6 +9,7 @@ type EditorSidebarProps = {
   selectedTool: ToolMode;
   crop: CropState | null;
   activePreset: ExportPresetDto | null;
+  canvasBackgroundColor: string;
   blurStrength: number;
   penColor: string;
   penThickness: number;
@@ -16,6 +17,7 @@ type EditorSidebarProps = {
   selectedText: TextElement | null;
   selectedStamp: PlacedStamp | null;
   onCropChange: (patch: Partial<CropState>) => void;
+  onCanvasBackgroundColorChange: (value: string) => void;
   onBlurChange: (value: number) => void;
   onPenChange: (color: string, thickness: number) => void;
   onCreateText: () => void;
@@ -129,6 +131,14 @@ export function EditorSidebar(props: EditorSidebarProps) {
       ) : null}
 
       {props.selectedTool === "select" ? <p className="muted">キャンバス上のテキストやスタンプを選択して移動できます。</p> : null}
+
+      <div className="field-group" style={{ marginTop: 16 }}>
+        <label>切り抜き背景色</label>
+        <input type="color" value={props.canvasBackgroundColor} onChange={(event) => props.onCanvasBackgroundColorChange(event.target.value)} />
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          背景切り抜き後の透過部分に表示する色です。
+        </p>
+      </div>
     </aside>
   );
 }

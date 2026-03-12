@@ -1,11 +1,19 @@
 import jaggedBurstUrl from "../../assets/bubbles/fukidesign/jagged-burst.svg";
+import jaggedBurstRaw from "../../assets/bubbles/fukidesign/jagged-burst.svg?raw";
 import jaggedHanddrawnUrl from "../../assets/bubbles/fukidesign/jagged-handdrawn.svg";
+import jaggedHanddrawnRaw from "../../assets/bubbles/fukidesign/jagged-handdrawn.svg?raw";
 import jaggedSquareUrl from "../../assets/bubbles/fukidesign/jagged-square.svg";
+import jaggedSquareRaw from "../../assets/bubbles/fukidesign/jagged-square.svg?raw";
 import jaggedStarUrl from "../../assets/bubbles/fukidesign/jagged-star.svg";
+import jaggedStarRaw from "../../assets/bubbles/fukidesign/jagged-star.svg?raw";
 import thoughtClassicUrl from "../../assets/bubbles/fukidesign/thought-classic.svg";
+import thoughtClassicRaw from "../../assets/bubbles/fukidesign/thought-classic.svg?raw";
 import thoughtRoundUrl from "../../assets/bubbles/fukidesign/thought-round.svg";
+import thoughtRoundRaw from "../../assets/bubbles/fukidesign/thought-round.svg?raw";
 import thoughtRoundedSoftUrl from "../../assets/bubbles/fukidesign/thought-rounded-soft.svg";
+import thoughtRoundedSoftRaw from "../../assets/bubbles/fukidesign/thought-rounded-soft.svg?raw";
 import thoughtWaveUrl from "../../assets/bubbles/fukidesign/thought-wave.svg";
+import thoughtWaveRaw from "../../assets/bubbles/fukidesign/thought-wave.svg?raw";
 
 export type ImageTextBackgroundStyle =
   | "thought-classic"
@@ -65,6 +73,7 @@ type ImageTextBackgroundOption = {
   value: ImageTextBackgroundStyle;
   label: string;
   imageUrl: string;
+  svgMarkup: string;
   sourceUrl: string;
 };
 
@@ -73,48 +82,56 @@ export const IMAGE_TEXT_BACKGROUND_OPTIONS: ImageTextBackgroundOption[] = [
     value: "thought-classic",
     label: "考え クラシック",
     imageUrl: thoughtClassicUrl,
+    svgMarkup: thoughtClassicRaw,
     sourceUrl: "https://fukidesign.com/e1437/",
   },
   {
     value: "thought-round",
     label: "考え まる",
     imageUrl: thoughtRoundUrl,
+    svgMarkup: thoughtRoundRaw,
     sourceUrl: "https://fukidesign.com/e1540/",
   },
   {
     value: "thought-wave",
     label: "考え 波",
     imageUrl: thoughtWaveUrl,
+    svgMarkup: thoughtWaveRaw,
     sourceUrl: "https://fukidesign.com/e1527/",
   },
   {
     value: "thought-rounded-soft",
     label: "考え 角丸",
     imageUrl: thoughtRoundedSoftUrl,
+    svgMarkup: thoughtRoundedSoftRaw,
     sourceUrl: "https://fukidesign.com/e1560/",
   },
   {
     value: "jagged-burst",
     label: "ギザギザ バースト",
     imageUrl: jaggedBurstUrl,
+    svgMarkup: jaggedBurstRaw,
     sourceUrl: "https://fukidesign.com/e1398/",
   },
   {
     value: "jagged-star",
     label: "ギザギザ 星",
     imageUrl: jaggedStarUrl,
+    svgMarkup: jaggedStarRaw,
     sourceUrl: "https://fukidesign.com/e1395/",
   },
   {
     value: "jagged-square",
     label: "ギザギザ 四角",
     imageUrl: jaggedSquareUrl,
+    svgMarkup: jaggedSquareRaw,
     sourceUrl: "https://fukidesign.com/e1391/",
   },
   {
     value: "jagged-handdrawn",
     label: "ギザギザ 手書き",
     imageUrl: jaggedHanddrawnUrl,
+    svgMarkup: jaggedHanddrawnRaw,
     sourceUrl: "https://fukidesign.com/e1394/",
   },
 ];
@@ -156,5 +173,5 @@ export function isImageTextBackgroundStyle(style: TextBackgroundStyle): style is
 }
 
 export function supportsTextBackgroundColor(style: TextBackgroundStyle): boolean {
-  return style === "box" || style === "bubble-up" || style === "bubble-right" || style === "bubble-down" || style === "bubble-left";
+  return style !== "none";
 }

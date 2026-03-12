@@ -24,6 +24,11 @@ export const EXPORT_UI_NAME = "export-ui";
 
 const speechBubbleStyles = new Set<TextElement["backgroundStyle"]>(["bubble-up", "bubble-right", "bubble-down", "bubble-left"]);
 
+function buildColoredSvgDataUrl(svgMarkup: string, fillColor: string) {
+  const coloredSvg = svgMarkup.replace(/#FFFFFF/gi, fillColor);
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coloredSvg)}`;
+}
+
 function useImageElement(src?: string) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
 
@@ -134,7 +139,16 @@ function VerticalTextContent({ text, innerRect }: { text: TextElement; innerRect
 
 export function CanvasTextElement({ text, selected, onSelect, onMove }: CanvasTextElementProps) {
   const imageDefinition = isImageTextBackgroundStyle(text.backgroundStyle) ? IMAGE_TEXT_BACKGROUND_MAP[text.backgroundStyle] : null;
-  const backgroundImage = useImageElement(imageDefinition?.imageUrl);
+  const imageSource = useMemo(() => {
+    if (!imageDefinition) {
+      return undefined;
+    }
+    if (!text.backgroundColor) {
+      return imageDefinition.imageUrl;
+    }
+    return buildColoredSvgDataUrl(imageDefinition.svgMarkup, text.backgroundColor);
+  }, [imageDefinition, text.backgroundColor]);
+  const backgroundImage = useImageElement(imageSource);
   const innerRect = getTextInnerRect(text.backgroundStyle, text.boxWidthPx, text.boxHeightPx);
 
   return (

@@ -31,6 +31,7 @@ type CanvasStageProps = {
   width: number;
   height: number;
   sourceImageUrl: string;
+  canvasBackgroundColor: string;
   crop: CropState | null;
   cutoutImageUrl?: string;
   blurStrength: number;
@@ -136,7 +137,7 @@ export function CanvasStage(props: CanvasStageProps) {
         }}
       >
         <Layer>
-          <Rect x={0} y={0} width={props.width} height={props.height} fill={props.previewMode ? "#ffffff" : "#f8fafc"} />
+          <Rect x={0} y={0} width={props.width} height={props.height} fill={props.canvasBackgroundColor} />
           {sourceImage && showSourceLayer ? (
             <KonvaImage
               image={sourceImage}

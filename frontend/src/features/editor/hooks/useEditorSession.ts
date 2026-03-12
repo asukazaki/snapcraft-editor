@@ -12,6 +12,7 @@ export function useEditorSession() {
   const setSessionStatus = useSessionStore((state) => state.setSessionStatus);
   const crop = useEditorStore((state) => state.crop);
   const cutout = useEditorStore((state) => state.cutout);
+  const canvasBackgroundColor = useEditorStore((state) => state.canvasBackgroundColor);
   const blurStrength = useEditorStore((state) => state.blurStrength);
   const penColor = useEditorStore((state) => state.penColor);
   const penThickness = useEditorStore((state) => state.penThickness);
@@ -28,6 +29,7 @@ export function useEditorSession() {
   const editorState = {
     crop,
     cutout,
+    canvasBackgroundColor,
     blurStrength,
     penColor,
     penThickness,

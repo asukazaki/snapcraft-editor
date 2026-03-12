@@ -51,6 +51,7 @@ const baseSnapshotSchema = {
       resultReceivedAt: z.string().optional(),
       imageAppliedAt: z.string().optional(),
     }),
+    canvasBackgroundColor: z.string(),
     blurStrength: z.number(),
     penColor: z.string(),
     penThickness: z.number(),
@@ -100,8 +101,23 @@ const baseSnapshotSchema = {
 } as const;
 
 export const snapshotSchema = z.object({
-  schemaVersion: z.literal("1.2.0"),
+  schemaVersion: z.literal("1.3.0"),
   ...baseSnapshotSchema,
+});
+
+export const legacySnapshotV120Schema = z.object({
+  schemaVersion: z.literal("1.2.0"),
+  session: baseSnapshotSchema.session,
+  editorState: z.object({
+    crop: baseSnapshotSchema.editorState.shape.crop,
+    cutout: baseSnapshotSchema.editorState.shape.cutout,
+    blurStrength: z.number(),
+    penColor: z.string(),
+    penThickness: z.number(),
+    strokes: baseSnapshotSchema.editorState.shape.strokes,
+    texts: baseSnapshotSchema.editorState.shape.texts,
+    stamps: baseSnapshotSchema.editorState.shape.stamps,
+  }),
 });
 
 export const legacySnapshotSchema = z.object({
@@ -160,5 +176,6 @@ export const legacySnapshotV100Schema = z.object({
 });
 
 export type SnapshotDocument = z.infer<typeof snapshotSchema>;
+export type LegacySnapshotV120Document = z.infer<typeof legacySnapshotV120Schema>;
 export type LegacySnapshotDocument = z.infer<typeof legacySnapshotSchema>;
 export type LegacySnapshotV100Document = z.infer<typeof legacySnapshotV100Schema>;

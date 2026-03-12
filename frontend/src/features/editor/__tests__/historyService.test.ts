@@ -10,6 +10,7 @@ describe("historyService", () => {
     useEditorStore.setState({
       crop: null,
       cutout: { status: "IDLE" },
+      canvasBackgroundColor: "#ffffff",
       blurStrength: 0,
       penColor: "#d62828",
       penThickness: 6,
@@ -39,6 +40,7 @@ describe("historyService", () => {
   it("背景スタイルと背景色を履歴スナップショットに保持する", () => {
     resetHistory();
 
+    useEditorStore.getState().setCanvasBackgroundColor("#dbeafe");
     useEditorStore.getState().updateText("text_1", {
       backgroundStyle: "bubble-left",
       backgroundColor: "#ffeeaa",
@@ -50,6 +52,7 @@ describe("historyService", () => {
 
     const latest = useHistoryStore.getState().past.at(-1);
 
+    expect(latest?.canvasBackgroundColor).toBe("#dbeafe");
     expect(latest?.texts[0]).toMatchObject({
       backgroundStyle: "bubble-left",
       backgroundColor: "#ffeeaa",
