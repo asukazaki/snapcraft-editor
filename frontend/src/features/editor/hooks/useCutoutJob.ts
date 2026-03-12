@@ -52,7 +52,6 @@ export function useCutoutJob() {
           imageAppliedAt: undefined,
         });
         pushHistorySnapshot();
-        setToast({ type: "info", message: "切り抜きを反映しました。" });
         return;
       }
     }

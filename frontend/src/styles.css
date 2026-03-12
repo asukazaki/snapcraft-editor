@@ -89,6 +89,18 @@ button:disabled {
   margin-bottom: 16px;
 }
 
+.toolbar-sticky {
+  position: sticky;
+  top: 24px;
+  z-index: 20;
+  padding: 12px;
+  border: 1px solid rgba(20, 33, 61, 0.08);
+  border-radius: 18px;
+  background: rgba(247, 243, 234, 0.92);
+  box-shadow: 0 12px 36px rgba(20, 33, 61, 0.08);
+  backdrop-filter: blur(12px);
+}
+
 .toolbar button.secondary,
 .secondary {
   background: #ffffff;
@@ -310,5 +322,9 @@ button:disabled {
 
   .page-shell {
     padding: 16px;
+  }
+
+  .toolbar-sticky {
+    top: 16px;
   }
 }

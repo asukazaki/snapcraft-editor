@@ -37,7 +37,7 @@ export function EditorToolbar({
   cutoutDisabled,
 }: EditorToolbarProps) {
   return (
-    <>
+    <div className="toolbar-sticky">
       <div className="toolbar">
         {tools.map((tool) => (
           <button
@@ -65,6 +65,6 @@ export function EditorToolbar({
         <PreviewToggle previewMode={previewMode} onToggle={onTogglePreview} />
         <button onClick={onSave}>保存</button>
       </div>
-    </>
+    </div>
   );
 }

@@ -51,6 +51,14 @@ const session = {
 describe("useCutoutJob", () => {
   beforeEach(() => {
     useSessionStore.getState().createSession(session);
+    useUiStore.setState({
+      selectedTool: "select",
+      cropInteractionMode: "frame",
+      selectedElementId: null,
+      saveDialogOpen: false,
+      toast: null,
+      previewMode: false,
+    });
     mockedExtractBase64Content.mockReturnValue("encoded-image");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-12T00:00:00.000Z"));
@@ -123,10 +131,7 @@ describe("useCutoutJob", () => {
       resultReceivedAt: "2026-03-12T00:00:01.000Z",
     });
     expect(mockedPushHistorySnapshot).toHaveBeenCalledTimes(1);
-    expect(useUiStore.getState().toast).toEqual({
-      type: "info",
-      message: "切り抜きを反映しました。",
-    });
+    expect(useUiStore.getState().toast).toBeNull();
   });
 
   it("FAILED 応答時は失敗状態とエラートーストを設定する", async () => {
