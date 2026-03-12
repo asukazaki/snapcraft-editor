@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Konva from "konva";
 import { Group, Image as KonvaImage, Rect, Shape, Text } from "react-konva";
 import { TextElement } from "../../../app/store/editorStore";
-import { IMAGE_TEXT_BACKGROUND_MAP, isImageTextBackgroundStyle } from "../../../shared/constants/textStyles";
+import { IMAGE_TEXT_BACKGROUND_MAP, isImageTextBackgroundStyle, supportsTextBackgroundColor } from "../../../shared/constants/textStyles";
 import {
   TEXT_BACKGROUND_CORNER_RADIUS,
   TEXT_BACKGROUND_STROKE,
@@ -143,7 +143,7 @@ export function CanvasTextElement({ text, selected, onSelect, onMove }: CanvasTe
     if (!imageDefinition) {
       return undefined;
     }
-    if (!text.backgroundColor) {
+    if (!text.backgroundColor || !supportsTextBackgroundColor(text.backgroundStyle)) {
       return imageDefinition.imageUrl;
     }
     return buildColoredSvgDataUrl(imageDefinition.svgMarkup, text.backgroundColor);

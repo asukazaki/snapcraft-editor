@@ -2,6 +2,16 @@ import { z } from "zod";
 
 const textBackgroundStyleSchema = z.enum(["none", "box", "bubble-up", "bubble-right", "bubble-down", "bubble-left"]);
 const imageTextBackgroundStyleSchema = z.enum([
+  "circle-classic",
+  "circle-handdrawn",
+  "rect-soft",
+  "rect-handdrawn",
+  "cloud-classic",
+  "cloud-round",
+  "polygon-pop",
+  "polygon-hex",
+  "burst-wide",
+  "burst-recommend",
   "thought-classic",
   "thought-round",
   "thought-wave",
@@ -10,6 +20,10 @@ const imageTextBackgroundStyleSchema = z.enum([
   "jagged-star",
   "jagged-square",
   "jagged-handdrawn",
+  "shock-wriggle",
+  "shock-wriggle-bold",
+  "line-direct",
+  "line-direct-soft",
 ]);
 const textWritingModeSchema = z.enum(["horizontal", "vertical"]);
 const currentTextBackgroundStyleSchema = z.union([textBackgroundStyleSchema, imageTextBackgroundStyleSchema]);

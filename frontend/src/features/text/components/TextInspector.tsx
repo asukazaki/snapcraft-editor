@@ -1,6 +1,6 @@
 import { TextElement } from "../../../app/store/editorStore";
 import {
-  TEXT_BACKGROUND_OPTIONS,
+  TEXT_BACKGROUND_OPTION_GROUPS,
   TEXT_FONT_PRESETS,
   TEXT_WRITING_MODE_OPTIONS,
   TextBackgroundStyle,
@@ -106,10 +106,14 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
           <div className="field-group">
             <label>シェイプ</label>
             <select value={selectedText.backgroundStyle} onChange={(event) => handleBackgroundStyleChange(event.target.value as TextBackgroundStyle)}>
-              {TEXT_BACKGROUND_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
+              {TEXT_BACKGROUND_OPTION_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
