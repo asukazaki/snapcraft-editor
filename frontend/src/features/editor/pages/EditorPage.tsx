@@ -14,7 +14,7 @@ import { CanvasStage } from "../components/CanvasStage";
 import { EditorSidebar } from "../components/EditorSidebar";
 import { SaveDialog } from "../components/SaveDialog";
 import { buildCropRectForPreset, clampCropRect } from "../utils/cropFrame";
-import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
+import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 export function EditorPage() {
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -145,6 +145,9 @@ export function EditorPage() {
               fontColor: "#111827",
               backgroundStyle: "none",
               backgroundColor: null,
+              writingMode: "horizontal",
+              boxWidthPx: DEFAULT_TEXT_BOX_WIDTH_PX,
+              boxHeightPx: DEFAULT_TEXT_BOX_HEIGHT_PX,
               x: 60,
               y: 60,
               rotation: 0,

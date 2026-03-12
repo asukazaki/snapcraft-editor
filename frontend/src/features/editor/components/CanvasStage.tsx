@@ -1,34 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import Konva from "konva";
-import { Circle, Image as KonvaImage, Label, Layer, Line, Rect, Stage, Tag, Text } from "react-konva";
+import { Circle, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from "react-konva";
 import { ExportPresetDto, GuideMarginDto } from "../../../api/dto";
 import { CropState, PlacedStamp, Stroke, TextElement } from "../../../app/store/editorStore";
 import { ToolMode } from "../../../app/store/uiStore";
 import { clampCropRect } from "../utils/cropFrame";
-import { TextBackgroundStyle } from "../../../shared/constants/textStyles";
+import { CanvasTextElement, EXPORT_UI_NAME } from "./CanvasTextElement";
 
 const EXPORT_GUIDE_NAME = "export-guide";
-const TEXT_BACKGROUND_PADDING = 14;
-const TEXT_BACKGROUND_CORNER_RADIUS = 18;
-const TEXT_BACKGROUND_STROKE = "rgba(20, 33, 61, 0.18)";
-const TEXT_POINTER_WIDTH = 18;
-const TEXT_POINTER_HEIGHT = 14;
-
-function getPointerDirection(style: TextBackgroundStyle): "none" | "up" | "right" | "down" | "left" {
-  switch (style) {
-    case "bubble-up":
-      return "up";
-    case "bubble-right":
-      return "right";
-    case "bubble-down":
-      return "down";
-    case "bubble-left":
-      return "left";
-    default:
-      return "none";
-  }
-}
 
 function useImageElement(src?: string) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -195,50 +175,13 @@ export function CanvasStage(props: CanvasStageProps) {
 
         <Layer>
           {props.texts.map((text) => (
-            text.backgroundStyle === "none" ? (
-              <Text
-                key={text.id}
-                text={text.content}
-                x={text.x}
-                y={text.y}
-                rotation={text.rotation}
-                fontSize={text.fontSize}
-                fontFamily={text.fontFamily}
-                fill={text.fontColor}
-                draggable
-                onClick={() => props.onSelectElement(text.id)}
-                onTap={() => props.onSelectElement(text.id)}
-                onDragEnd={(event) => props.onMoveText(text.id, { x: event.target.x(), y: event.target.y() })}
-              />
-            ) : (
-              <Label
-                key={text.id}
-                x={text.x}
-                y={text.y}
-                rotation={text.rotation}
-                draggable
-                onClick={() => props.onSelectElement(text.id)}
-                onTap={() => props.onSelectElement(text.id)}
-                onDragEnd={(event) => props.onMoveText(text.id, { x: event.target.x(), y: event.target.y() })}
-              >
-                <Tag
-                  fill={text.backgroundColor ?? "#ffffff"}
-                  stroke={TEXT_BACKGROUND_STROKE}
-                  strokeWidth={1}
-                  cornerRadius={TEXT_BACKGROUND_CORNER_RADIUS}
-                  pointerDirection={getPointerDirection(text.backgroundStyle)}
-                  pointerWidth={TEXT_POINTER_WIDTH}
-                  pointerHeight={TEXT_POINTER_HEIGHT}
-                />
-                <Text
-                  text={text.content}
-                  fontSize={text.fontSize}
-                  fontFamily={text.fontFamily}
-                  fill={text.fontColor}
-                  padding={TEXT_BACKGROUND_PADDING}
-                />
-              </Label>
-            )
+            <CanvasTextElement
+              key={text.id}
+              text={text}
+              selected={props.selectedElementId === text.id}
+              onSelect={() => props.onSelectElement(text.id)}
+              onMove={(patch) => props.onMoveText(text.id, patch)}
+            />
           ))}
 
           {props.stamps.map((stamp) => (
@@ -369,7 +312,7 @@ export function CanvasStage(props: CanvasStageProps) {
             </>
           ) : null}
           {props.selectedElementId ? (
-            <Circle x={20} y={20} radius={6} fill="#ef476f" />
+            <Circle x={20} y={20} radius={6} fill="#ef476f" name={EXPORT_UI_NAME} />
           ) : null}
         </Layer>
       </Stage>

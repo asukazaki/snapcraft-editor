@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useEditorStore } from "../../../app/store/editorStore";
 import { useHistoryStore } from "../../../app/store/historyStore";
 import { resetHistory, pushHistorySnapshot } from "../services/historyService";
-import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
+import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 describe("historyService", () => {
   beforeEach(() => {
@@ -23,6 +23,9 @@ describe("historyService", () => {
           fontColor: "#111827",
           backgroundStyle: "box",
           backgroundColor: "#ffffff",
+          writingMode: "horizontal",
+          boxWidthPx: DEFAULT_TEXT_BOX_WIDTH_PX,
+          boxHeightPx: DEFAULT_TEXT_BOX_HEIGHT_PX,
           x: 60,
           y: 60,
           rotation: 0,
@@ -39,6 +42,9 @@ describe("historyService", () => {
     useEditorStore.getState().updateText("text_1", {
       backgroundStyle: "bubble-left",
       backgroundColor: "#ffeeaa",
+      writingMode: "vertical",
+      boxWidthPx: 260,
+      boxHeightPx: 280,
     });
     pushHistorySnapshot();
 
@@ -48,6 +54,9 @@ describe("historyService", () => {
       backgroundStyle: "bubble-left",
       backgroundColor: "#ffeeaa",
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+      writingMode: "vertical",
+      boxWidthPx: 260,
+      boxHeightPx: 280,
     });
   });
 });

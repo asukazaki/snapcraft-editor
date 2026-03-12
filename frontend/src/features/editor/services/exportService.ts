@@ -18,16 +18,16 @@ async function dataUrlToImage(dataUrl: string): Promise<HTMLImageElement> {
 }
 
 function withHiddenExportGuides<T>(stage: Konva.Stage, callback: () => T): T {
-  const guideNodes = stage.find(".export-guide");
-  const visibility = guideNodes.map((node) => node.visible());
+  const hiddenNodes = [...stage.find(".export-guide"), ...stage.find(".export-ui")];
+  const visibility = hiddenNodes.map((node) => node.visible());
 
-  guideNodes.forEach((node) => node.visible(false));
+  hiddenNodes.forEach((node) => node.visible(false));
   stage.batchDraw();
 
   try {
     return callback();
   } finally {
-    guideNodes.forEach((node, index) => node.visible(visibility[index] ?? true));
+    hiddenNodes.forEach((node, index) => node.visible(visibility[index] ?? true));
     stage.batchDraw();
   }
 }

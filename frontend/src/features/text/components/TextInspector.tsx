@@ -1,5 +1,11 @@
 import { TextElement } from "../../../app/store/editorStore";
-import { TEXT_BACKGROUND_OPTIONS, TEXT_FONT_PRESETS, TextBackgroundStyle } from "../../../shared/constants/textStyles";
+import {
+  TEXT_BACKGROUND_OPTIONS,
+  TEXT_FONT_PRESETS,
+  TEXT_WRITING_MODE_OPTIONS,
+  TextBackgroundStyle,
+  supportsTextBackgroundColor,
+} from "../../../shared/constants/textStyles";
 
 type TextInspectorProps = {
   selectedText: TextElement | null;
@@ -16,9 +22,13 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
 
     onChange({
       backgroundStyle,
-      backgroundColor: backgroundStyle !== "none" && selectedText.backgroundColor === null ? "#ffffff" : selectedText.backgroundColor,
+      backgroundColor: supportsTextBackgroundColor(backgroundStyle)
+        ? (selectedText.backgroundColor ?? "#ffffff")
+        : null,
     });
   };
+
+  const backgroundColorEditable = selectedText ? supportsTextBackgroundColor(selectedText.backgroundStyle) : false;
 
   return (
     <div>
@@ -66,7 +76,30 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
               <input
                 type="color"
                 value={selectedText.backgroundColor ?? "#ffffff"}
+                disabled={!backgroundColorEditable}
                 onChange={(event) => onChange({ backgroundColor: event.target.value })}
+              />
+            </div>
+          </div>
+          <div className="field-inline">
+            <div className="field-group">
+              <label>吹き出し幅</label>
+              <input
+                type="number"
+                min={80}
+                max={800}
+                value={selectedText.boxWidthPx}
+                onChange={(event) => onChange({ boxWidthPx: Number(event.target.value) })}
+              />
+            </div>
+            <div className="field-group">
+              <label>吹き出し高さ</label>
+              <input
+                type="number"
+                min={60}
+                max={800}
+                value={selectedText.boxHeightPx}
+                onChange={(event) => onChange({ boxHeightPx: Number(event.target.value) })}
               />
             </div>
           </div>
@@ -80,6 +113,21 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
               ))}
             </select>
           </div>
+          <div className="field-group">
+            <label>文字方向</label>
+            <select value={selectedText.writingMode} onChange={(event) => onChange({ writingMode: event.target.value as TextElement["writingMode"] })}>
+              {TEXT_WRITING_MODE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {!backgroundColorEditable && selectedText.backgroundStyle !== "none" ? (
+            <p className="muted" style={{ marginTop: 8 }}>
+              画像吹き出しは素材色のまま使用します。
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="muted">キャンバス上のテキストを選択すると詳細を編集できます。</p>

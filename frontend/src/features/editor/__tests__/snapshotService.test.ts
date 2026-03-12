@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { createSnapshotArchive, parseSnapshotArchive } from "../services/snapshotService";
-import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
+import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 describe("snapshotService", () => {
-  it("1.1.0 スナップショットでテキスト装飾を保存・復元する", async () => {
+  it("1.2.0 スナップショットでテキスト装飾を保存・復元する", async () => {
     const session = {
       sessionId: "sess_1",
       status: "EDITING" as const,
@@ -36,8 +36,11 @@ describe("snapshotService", () => {
           fontSize: 24,
           fontFamily: DEFAULT_TEXT_FONT_FAMILY,
           fontColor: "#111827",
-          backgroundStyle: "bubble-right" as const,
-          backgroundColor: "#fff4d6",
+          backgroundStyle: "thought-classic" as const,
+          backgroundColor: null,
+          writingMode: "vertical" as const,
+          boxWidthPx: 240,
+          boxHeightPx: 260,
           x: 80,
           y: 90,
           rotation: 0,
@@ -50,11 +53,77 @@ describe("snapshotService", () => {
     const archive = await createSnapshotArchive(session, editorState);
     const parsed = await parseSnapshotArchive(new File([archive], "snapshot.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.1.0");
+    expect(parsed.schemaVersion).toBe("1.2.0");
+    expect(parsed.editorState.texts[0]).toMatchObject({
+      fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+      backgroundStyle: "thought-classic",
+      backgroundColor: null,
+      writingMode: "vertical",
+      boxWidthPx: 240,
+      boxHeightPx: 260,
+    });
+  });
+
+  it("1.1.0 スナップショット読み込み時にサイズと書字方向を補完する", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "snapshot.json",
+      JSON.stringify({
+        schemaVersion: "1.1.0",
+        session: {
+          sessionId: "sess_legacy_v110",
+          status: "EDITING",
+          sourceImage: {
+            fileName: "legacy-v110.png",
+            mimeType: "image/png",
+            widthPx: 320,
+            heightPx: 240,
+            dataUrl: "data:image/png;base64,legacy",
+          },
+          canvas: {
+            widthPx: 320,
+            heightPx: 240,
+            zoomRatio: 1,
+          },
+        },
+        editorState: {
+          crop: null,
+          cutout: { status: "IDLE" },
+          blurStrength: 0,
+          penColor: "#d62828",
+          penThickness: 6,
+          strokes: [],
+          texts: [
+            {
+              id: "text_legacy_v110",
+              content: "旧1.1",
+              fontSize: 20,
+              fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+              fontColor: "#222222",
+              backgroundStyle: "bubble-right",
+              backgroundColor: "#ffffff",
+              x: 40,
+              y: 50,
+              rotation: 0,
+              zOrder: 0,
+            },
+          ],
+          stamps: [],
+        },
+      })
+    );
+
+    const archive = await zip.generateAsync({ type: "blob" });
+    const parsed = await parseSnapshotArchive(new File([archive], "legacy-v110.zip", { type: "application/zip" }));
+
+    expect(parsed.schemaVersion).toBe("1.2.0");
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "bubble-right",
-      backgroundColor: "#fff4d6",
+      backgroundColor: "#ffffff",
+      writingMode: "horizontal",
+      boxWidthPx: DEFAULT_TEXT_BOX_WIDTH_PX,
+      boxHeightPx: DEFAULT_TEXT_BOX_HEIGHT_PX,
     });
   });
 
@@ -107,11 +176,14 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.1.0");
+    expect(parsed.schemaVersion).toBe("1.2.0");
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "none",
       backgroundColor: null,
+      writingMode: "horizontal",
+      boxWidthPx: DEFAULT_TEXT_BOX_WIDTH_PX,
+      boxHeightPx: DEFAULT_TEXT_BOX_HEIGHT_PX,
     });
   });
 });

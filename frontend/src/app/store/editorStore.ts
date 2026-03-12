@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { TextBackgroundStyle } from "../../shared/constants/textStyles";
+import { TextBackgroundStyle, TextWritingMode } from "../../shared/constants/textStyles";
 
 export type CropState = {
   x: number;
@@ -35,6 +35,9 @@ export type TextElement = {
   fontColor: string;
   backgroundStyle: TextBackgroundStyle;
   backgroundColor: string | null;
+  writingMode: TextWritingMode;
+  boxWidthPx: number;
+  boxHeightPx: number;
   x: number;
   y: number;
   rotation: number;

@@ -1,21 +1,30 @@
 import JSZip from "jszip";
 import { EditorSession } from "../../../app/store/sessionStore";
 import { EditorSerializableState, TextElement } from "../../../app/store/editorStore";
-import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
-import { LegacySnapshotDocument, SnapshotDocument, legacySnapshotSchema, snapshotSchema } from "../model/snapshotSchema";
+import { normalizeTextDecoration } from "../../../shared/constants/textStyles";
+import { LegacySnapshotDocument, LegacySnapshotV100Document, SnapshotDocument, legacySnapshotSchema, legacySnapshotV100Schema, snapshotSchema } from "../model/snapshotSchema";
 
-function normalizeTextElement(text: LegacySnapshotDocument["editorState"]["texts"][number] | TextElement): TextElement {
+function normalizeTextElement(
+  text: LegacySnapshotV100Document["editorState"]["texts"][number] | LegacySnapshotDocument["editorState"]["texts"][number] | TextElement
+): TextElement {
+  const normalizedDecoration = normalizeTextDecoration({
+    fontFamily: "fontFamily" in text ? text.fontFamily : undefined,
+    backgroundStyle: "backgroundStyle" in text ? text.backgroundStyle : undefined,
+    backgroundColor: "backgroundColor" in text ? text.backgroundColor : undefined,
+    writingMode: "writingMode" in text ? text.writingMode : undefined,
+    boxWidthPx: "boxWidthPx" in text ? text.boxWidthPx : undefined,
+    boxHeightPx: "boxHeightPx" in text ? text.boxHeightPx : undefined,
+  });
+
   return {
     ...text,
-    fontFamily: "fontFamily" in text ? text.fontFamily : DEFAULT_TEXT_FONT_FAMILY,
-    backgroundStyle: "backgroundStyle" in text ? text.backgroundStyle : "none",
-    backgroundColor: "backgroundColor" in text ? text.backgroundColor : null,
+    ...normalizedDecoration,
   };
 }
 
-export function normalizeSnapshotDocument(document: SnapshotDocument | LegacySnapshotDocument): SnapshotDocument {
+export function normalizeSnapshotDocument(document: SnapshotDocument | LegacySnapshotDocument | LegacySnapshotV100Document): SnapshotDocument {
   return {
-    schemaVersion: "1.1.0",
+    schemaVersion: "1.2.0",
     session: document.session,
     editorState: {
       ...document.editorState,
@@ -27,7 +36,7 @@ export function normalizeSnapshotDocument(document: SnapshotDocument | LegacySna
 export async function createSnapshotArchive(session: EditorSession, editorState: EditorSerializableState): Promise<Blob> {
   const zip = new JSZip();
   const document: SnapshotDocument = {
-    schemaVersion: "1.1.0",
+    schemaVersion: "1.2.0",
     session,
     editorState,
   };
@@ -44,6 +53,9 @@ export async function parseSnapshotArchive(file: File): Promise<SnapshotDocument
   const raw = await snapshotEntry.async("string");
   const parsed = JSON.parse(raw);
   if (parsed?.schemaVersion === "1.0.0") {
+    return normalizeSnapshotDocument(legacySnapshotV100Schema.parse(parsed));
+  }
+  if (parsed?.schemaVersion === "1.1.0") {
     return normalizeSnapshotDocument(legacySnapshotSchema.parse(parsed));
   }
   return normalizeSnapshotDocument(snapshotSchema.parse(parsed));
