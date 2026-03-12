@@ -656,34 +656,19 @@ export function CanvasStage(props: CanvasStageProps) {
       </Stage>
         {props.previewMode ? (
           <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              padding: 12,
-              background: "rgba(247, 243, 234, 0.96)",
-            }}
+            className="preview-overlay"
           >
-            <div
-              className="panel"
-              style={{
-                width: previewWidth,
-                minHeight: previewHeight,
-                padding: 12,
-                borderRadius: 18,
-              }}
-            >
-              <p className="muted" style={{ margin: "0 0 8px" }}>
-                保存結果のプレビュー
-              </p>
-              {props.previewLoading ? <p className="muted" style={{ margin: 0 }}>生成中...</p> : null}
-              {!props.previewLoading && props.previewError ? <p className="muted" style={{ margin: 0 }}>{props.previewError}</p> : null}
+            <div style={{ width: previewWidth, minHeight: previewHeight }}>
+              <p className="preview-overlay-label">保存結果のプレビュー</p>
+              {props.previewLoading ? <p className="preview-overlay-status">生成中...</p> : null}
+              {!props.previewLoading && props.previewError ? <p className="preview-overlay-status">{props.previewError}</p> : null}
               {!props.previewLoading && !props.previewError && props.previewImageUrl ? (
                 <img
                   src={props.previewImageUrl}
                   alt="保存プレビュー"
                   width={previewWidth}
                   height={previewHeight}
-                  style={{ display: "block", width: previewWidth, height: previewHeight }}
+                  style={{ display: "block", width: previewWidth, height: previewHeight, marginTop: 8 }}
                 />
               ) : null}
             </div>
