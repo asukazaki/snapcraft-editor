@@ -1,5 +1,6 @@
 # macOS
 .DS_Store
+**/.DS_Store
 
 # Python backend
 backend/.venv/
@@ -11,12 +12,17 @@ backend/**/*.pyd
 backend/**/__pycache__/
 
 # Python local data
-backend/data/
-backend/backend/data/
+backend/data/app.db
+backend/data/tmp/
+backend/backend/data/app.db
+backend/backend/data/tmp/
 
 # Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Test outputs
 coverage/
