@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Konva from "konva";
 import { Navigate } from "react-router-dom";
 import { useAppStore } from "../../../app/store/appStore";
 import { useEditorStore } from "../../../app/store/editorStore";
 import { useSessionStore } from "../../../app/store/sessionStore";
 import { useUiStore } from "../../../app/store/uiStore";
-import { pushHistorySnapshot } from "../services/historyService";
+import { pushHistorySnapshot, resetHistory } from "../services/historyService";
 import { useCutoutJob } from "../hooks/useCutoutJob";
 import { useEditorSession } from "../hooks/useEditorSession";
 import { EditorToolbar } from "../components/EditorToolbar";
@@ -18,9 +18,12 @@ import { clampImageScale, zoomImageTransform } from "../utils/imageTransform";
 import { dedupePresetsByDisplay, getPresetDisplayLabel, resolvePresetOptionId } from "../utils/presetLabel";
 import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 import { ConcentrationEffectAsset } from "../constants/concentrationEffectAssets";
+import { renderExportBlob } from "../services/exportService";
+import { useUploadFile } from "../../upload/hooks/useUploadFile";
 
 export function EditorPage() {
   const stageRef = useRef<Konva.Stage | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const {
     session,
     editorState,
@@ -38,9 +41,13 @@ export function EditorPage() {
     redoHistory,
   } =
     useEditorSession();
+  const { loadImageFile } = useUploadFile();
   const stamps = useAppStore((state) => state.stamps);
   const presets = useAppStore((state) => state.presets);
+  const createSession = useSessionStore((state) => state.createSession);
   const setCrop = useEditorStore((state) => state.setCrop);
+  const resetForImage = useEditorStore((state) => state.resetForImage);
+  const replaceAll = useEditorStore((state) => state.replaceAll);
   const setImageTransform = useEditorStore((state) => state.setImageTransform);
   const setCanvasBackgroundColor = useEditorStore((state) => state.setCanvasBackgroundColor);
   const setBlurStrength = useEditorStore((state) => state.setBlurStrength);
@@ -58,14 +65,26 @@ export function EditorPage() {
   const selectedElementId = useUiStore((state) => state.selectedElementId);
   const setSelectedElementId = useUiStore((state) => state.setSelectedElementId);
   const toast = useUiStore((state) => state.toast);
+  const setToast = useUiStore((state) => state.setToast);
   const { startCutout, cancelPolling, markCutoutImageApplied } = useCutoutJob();
   const setActivePreset = useSessionStore((state) => state.setActivePreset);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
       cancelPolling();
     };
   }, [cancelPolling]);
+
+  useEffect(() => {
+    return () => {
+      if (previewImageUrl) {
+        URL.revokeObjectURL(previewImageUrl);
+      }
+    };
+  }, [previewImageUrl]);
 
   useEffect(() => {
     if (!session || !activePreset || editorState.crop) {
@@ -104,6 +123,86 @@ export function EditorPage() {
     }
     return `自由トリミング / ${editorState.crop.width} x ${editorState.crop.height}`;
   }, [activePreset, editorState.crop, previewMode]);
+  const previewDimensions = useMemo(
+    () => ({
+      width: activePreset?.widthPx ?? editorState.crop?.width ?? session?.canvas.widthPx ?? 0,
+      height: activePreset?.heightPx ?? editorState.crop?.height ?? session?.canvas.heightPx ?? 0,
+    }),
+    [activePreset, editorState.crop, session?.canvas.heightPx, session?.canvas.widthPx]
+  );
+
+  useEffect(() => {
+    if (!previewMode) {
+      setPreviewLoading(false);
+      setPreviewError(null);
+      setPreviewImageUrl((current) => {
+        if (current) {
+          URL.revokeObjectURL(current);
+        }
+        return null;
+      });
+      return;
+    }
+
+    const stage = stageRef.current;
+    if (!stage) {
+      setPreviewLoading(false);
+      setPreviewError("保存プレビューをまだ生成できません。");
+      return;
+    }
+
+    let cancelled = false;
+    setPreviewLoading(true);
+    setPreviewError(null);
+
+    const renderPreview = async () => {
+      try {
+        await new Promise<void>((resolve) => {
+          window.requestAnimationFrame(() => resolve());
+        });
+        const blob = await renderExportBlob(stage, activePreset, {
+          format: activePreset?.fileFormat ?? "PNG",
+          fileName: "preview",
+          crop: editorState.crop,
+        });
+        if (cancelled) {
+          return;
+        }
+        const nextPreviewUrl = URL.createObjectURL(blob);
+        setPreviewImageUrl((current) => {
+          if (current) {
+            URL.revokeObjectURL(current);
+          }
+          return nextPreviewUrl;
+        });
+        setPreviewLoading(false);
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        setPreviewLoading(false);
+        setPreviewError(error instanceof Error ? error.message : "保存プレビューの生成に失敗しました。");
+      }
+    };
+
+    void renderPreview();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activePreset,
+    editorState.blurStrength,
+    editorState.canvasBackgroundColor,
+    editorState.crop,
+    editorState.cutout.resultImageUrl,
+    editorState.effects,
+    editorState.imageTransform,
+    editorState.stamps,
+    editorState.strokes,
+    editorState.texts,
+    previewMode,
+  ]);
 
   if (!session) {
     return <Navigate to="/" replace />;
@@ -169,6 +268,28 @@ export function EditorPage() {
     pushHistorySnapshot();
   };
 
+  const handleReselectImage = async (file: File) => {
+    try {
+      cancelPolling();
+      const result = await loadImageFile(file);
+      createSession(result.session);
+      resetForImage(result.crop);
+      replaceAll(result.editorState);
+      setSelectedElementId(null);
+      setCropInteractionMode("frame");
+      setSelectedTool("select");
+      setPreviewMode(false);
+      setActivePreset(undefined);
+      resetHistory();
+      setToast({ type: "info", message: "画像を再読み込みしました。" });
+    } catch (error) {
+      setToast({
+        type: "error",
+        message: error instanceof Error ? error.message : "画像の再読み込みに失敗しました。",
+      });
+    }
+  };
+
   return (
     <div className="page-shell">
       {toast ? <div className={`message ${toast.type}`}>{toast.message}</div> : null}
@@ -178,6 +299,7 @@ export function EditorPage() {
         previewMode={previewMode}
         onSelectTool={setSelectedTool}
         onTogglePreview={setPreviewMode}
+        onReselectImage={() => imageInputRef.current?.click()}
         onCutout={() => void startCutout()}
         onUndo={undoHistory}
         onRedo={redoHistory}
@@ -360,6 +482,11 @@ export function EditorPage() {
             selectedTool={selectedTool}
             selectedElementId={selectedElementId}
             previewMode={previewMode}
+            previewImageUrl={previewImageUrl}
+            previewWidth={previewDimensions.width}
+            previewHeight={previewDimensions.height}
+            previewLoading={previewLoading}
+            previewError={previewError}
             guideMargin={activePreset?.guideMargin ?? undefined}
             penColor={editorState.penColor}
             penThickness={editorState.penThickness}
@@ -401,6 +528,20 @@ export function EditorPage() {
             useSessionStore.getState().setSessionStatus("EDITING");
           }
           closeSaveDialog();
+        }}
+      />
+
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/png,image/jpeg"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) {
+            void handleReselectImage(file);
+          }
+          event.currentTarget.value = "";
         }}
       />
     </div>

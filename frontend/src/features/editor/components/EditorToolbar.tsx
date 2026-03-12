@@ -6,6 +6,7 @@ type EditorToolbarProps = {
   previewMode: boolean;
   onSelectTool: (tool: ToolMode) => void;
   onTogglePreview: (value: boolean) => void;
+  onReselectImage: () => void;
   onCutout: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -28,6 +29,7 @@ export function EditorToolbar({
   previewMode,
   onSelectTool,
   onTogglePreview,
+  onReselectImage,
   onCutout,
   onUndo,
   onRedo,
@@ -56,6 +58,9 @@ export function EditorToolbar({
         </button>
         <button onClick={onCutout} disabled={cutoutDisabled}>
           被写体切り抜き
+        </button>
+        <button className="secondary" type="button" onClick={onReselectImage}>
+          画像を再選択
         </button>
         <PreviewToggle previewMode={previewMode} onToggle={onTogglePreview} />
         <button onClick={onSave}>保存</button>

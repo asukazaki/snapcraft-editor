@@ -239,6 +239,11 @@ type CanvasStageProps = {
   selectedTool: ToolMode;
   selectedElementId: string | null;
   previewMode: boolean;
+  previewImageUrl?: string | null;
+  previewWidth?: number;
+  previewHeight?: number;
+  previewLoading?: boolean;
+  previewError?: string | null;
   guideMargin?: GuideMarginDto | null;
   penColor: string;
   penThickness: number;
@@ -320,9 +325,14 @@ export function CanvasStage(props: CanvasStageProps) {
 
   const isImageDragMode = props.selectedTool === "crop" && props.cropInteractionMode === "image" && Boolean(crop);
   const canResizeSelectedElement = props.selectedTool === "select" && !props.previewMode;
+  const previewWidth = props.previewWidth ?? props.width;
+  const previewHeight = props.previewHeight ?? props.height;
+  const contentWidth = props.previewMode ? Math.max(props.width, previewWidth) : props.width;
+  const contentHeight = props.previewMode ? Math.max(props.height, previewHeight) : props.height;
 
   return (
     <div className="canvas-wrap">
+      <div style={{ position: "relative", width: contentWidth, height: contentHeight }}>
       <Stage
         ref={props.stageRef}
         width={props.width}
@@ -644,6 +654,42 @@ export function CanvasStage(props: CanvasStageProps) {
           {props.selectedElementId ? <Circle x={20} y={20} radius={6} fill="#ef476f" name={EXPORT_UI_NAME} /> : null}
         </Layer>
       </Stage>
+        {props.previewMode ? (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              padding: 12,
+              background: "rgba(247, 243, 234, 0.96)",
+            }}
+          >
+            <div
+              className="panel"
+              style={{
+                width: previewWidth,
+                minHeight: previewHeight,
+                padding: 12,
+                borderRadius: 18,
+              }}
+            >
+              <p className="muted" style={{ margin: "0 0 8px" }}>
+                保存結果のプレビュー
+              </p>
+              {props.previewLoading ? <p className="muted" style={{ margin: 0 }}>生成中...</p> : null}
+              {!props.previewLoading && props.previewError ? <p className="muted" style={{ margin: 0 }}>{props.previewError}</p> : null}
+              {!props.previewLoading && !props.previewError && props.previewImageUrl ? (
+                <img
+                  src={props.previewImageUrl}
+                  alt="保存プレビュー"
+                  width={previewWidth}
+                  height={previewHeight}
+                  style={{ display: "block", width: previewWidth, height: previewHeight }}
+                />
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
