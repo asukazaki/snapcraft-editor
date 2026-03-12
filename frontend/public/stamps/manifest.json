@@ -5,5 +5,75 @@
     "imageUrl": "/stamps/star.svg",
     "defaultWidthPx": 96,
     "defaultHeightPx": 96
+  },
+  {
+    "stampId": "stamp_iine",
+    "stampName": "いいね",
+    "imageUrl": "/stamps/iine.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_ok",
+    "stampName": "オッケー",
+    "imageUrl": "/stamps/ok.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_waai",
+    "stampName": "わーい",
+    "imageUrl": "/stamps/waai.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_daisuki",
+    "stampName": "大好き",
+    "imageUrl": "/stamps/daisuki.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_ureshii",
+    "stampName": "うれしい",
+    "imageUrl": "/stamps/ureshii.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_hehe",
+    "stampName": "へへっ",
+    "imageUrl": "/stamps/hehe.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_eh",
+    "stampName": "えっ",
+    "imageUrl": "/stamps/eh.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_eeyan",
+    "stampName": "ええやん",
+    "imageUrl": "/stamps/eeyan.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_suge",
+    "stampName": "すげー",
+    "imageUrl": "/stamps/suge.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
+  },
+  {
+    "stampId": "stamp_tadaima",
+    "stampName": "ただいま",
+    "imageUrl": "/stamps/tadaima.svg",
+    "defaultWidthPx": 160,
+    "defaultHeightPx": 160
   }
 ]
