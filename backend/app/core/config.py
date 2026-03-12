@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     max_upload_size_bytes: int = 10 * 1024 * 1024
     temp_dir: Path = Path("./backend/data/tmp")
     cutout_result_ttl_minutes: int = 60
+    cutout_model_name: str = "isnet-general-use"
     frontend_dist_dir: Path = Path("./frontend/dist")
     default_browser_name: str = "Google Chrome"
     default_browser_version_policy: str = "latest"
