@@ -1,16 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import Konva from "konva";
-import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from "react-konva";
+import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Text, Transformer } from "react-konva";
 import { ExportPresetDto, GuideMarginDto } from "../../../api/dto";
 import { ConcentrationLineEffect, CropState, ImageTransformState, PlacedStamp, Stroke, TextElement } from "../../../app/store/editorStore";
 import { CropInteractionMode, ToolMode } from "../../../app/store/uiStore";
 import { clampCropRect, CropResizeDirection, resizeCropRect } from "../utils/cropFrame";
+import { normalizeResizedEffectFrame } from "../utils/elementTransform";
 import { getPresetDisplayLabel } from "../utils/presetLabel";
+import { CanvasStampElement } from "./CanvasStampElement";
 import { CanvasTextElement, EXPORT_UI_NAME } from "./CanvasTextElement";
 
 const EXPORT_GUIDE_NAME = "export-guide";
 const HANDLE_SIZE = 14;
+const RESIZE_ANCHORS = [
+  "top-left",
+  "top-center",
+  "top-right",
+  "middle-right",
+  "bottom-right",
+  "bottom-center",
+  "bottom-left",
+  "middle-left",
+] as const;
 
 const RESIZE_HANDLES: Array<{
   direction: CropResizeDirection;
@@ -91,11 +103,15 @@ function getStrokeWidth(effect: ConcentrationLineEffect, index: number) {
 type ConcentrationLineNodeProps = {
   effect: ConcentrationLineEffect;
   selected: boolean;
+  canResize: boolean;
   onSelect: () => void;
   onMove: (patch: Partial<ConcentrationLineEffect>) => void;
+  onResize: (patch: Pick<ConcentrationLineEffect, "x" | "y" | "widthPx" | "heightPx">) => void;
 };
 
-function ConcentrationLineNode({ effect, selected, onSelect, onMove }: ConcentrationLineNodeProps) {
+function ConcentrationLineNode({ effect, selected, canResize, onSelect, onMove, onResize }: ConcentrationLineNodeProps) {
+  const groupRef = useRef<Konva.Group | null>(null);
+  const transformerRef = useRef<Konva.Transformer | null>(null);
   const widthPx = Math.max(40, effect.widthPx);
   const heightPx = Math.max(40, effect.heightPx);
   const lineCount = effect.kind === "concentration" ? Math.max(12, Math.round(effect.lineCount)) : 0;
@@ -108,53 +124,100 @@ function ConcentrationLineNode({ effect, selected, onSelect, onMove }: Concentra
     [effect, heightPx, lineCount, widthPx]
   );
 
+  useEffect(() => {
+    if (!selected || !canResize || !groupRef.current || !transformerRef.current) {
+      return;
+    }
+    transformerRef.current.nodes([groupRef.current]);
+    transformerRef.current.getLayer()?.batchDraw();
+  }, [canResize, selected]);
+
   return (
-    <Group
-      x={effect.x + widthPx / 2}
-      y={effect.y + heightPx / 2}
-      offsetX={widthPx / 2}
-      offsetY={heightPx / 2}
-      rotation={effect.rotation}
-      opacity={effect.opacity}
-      draggable
-      onClick={onSelect}
-      onTap={onSelect}
-      onDragEnd={(event) =>
-        onMove({
-          x: event.target.x() - widthPx / 2,
-          y: event.target.y() - heightPx / 2,
-        })
-      }
-    >
-      <Rect x={0} y={0} width={widthPx} height={heightPx} fill="rgba(255,255,255,0.001)" />
-      {effect.kind === "concentration"
-        ? linePoints.map((points, index) => (
-            <Line
-              key={`${effect.id}_${index}`}
-              points={points}
-              stroke={effect.color}
-              strokeWidth={getStrokeWidth(effect, index)}
-              lineCap="round"
-              listening={false}
-            />
-          ))
-        : null}
-      {effect.kind === "concentration-image" && effectImage ? (
-        <KonvaImage image={effectImage} x={0} y={0} width={widthPx} height={heightPx} listening={false} />
-      ) : null}
-      {selected ? (
-        <Rect
-          x={0}
-          y={0}
-          width={widthPx}
-          height={heightPx}
-          stroke="#ef476f"
-          strokeWidth={2}
-          dash={[10, 6]}
-          listening={false}
+    <>
+      <Group
+        ref={groupRef}
+        x={effect.x + widthPx / 2}
+        y={effect.y + heightPx / 2}
+        offsetX={widthPx / 2}
+        offsetY={heightPx / 2}
+        rotation={effect.rotation}
+        opacity={effect.opacity}
+        draggable
+        onClick={onSelect}
+        onTap={onSelect}
+        onDragEnd={(event) =>
+          onMove({
+            x: event.target.x() - widthPx / 2,
+            y: event.target.y() - heightPx / 2,
+          })
+        }
+        onTransformEnd={() => {
+          const node = groupRef.current;
+          if (!node) {
+            return;
+          }
+          const patch = normalizeResizedEffectFrame({
+            centerX: node.x(),
+            centerY: node.y(),
+            widthPx,
+            heightPx,
+            scaleX: node.scaleX(),
+            scaleY: node.scaleY(),
+          });
+          node.scaleX(1);
+          node.scaleY(1);
+          onResize(patch);
+        }}
+      >
+        <Rect x={0} y={0} width={widthPx} height={heightPx} fill="rgba(255,255,255,0.001)" />
+        {effect.kind === "concentration"
+          ? linePoints.map((points, index) => (
+              <Line
+                key={`${effect.id}_${index}`}
+                points={points}
+                stroke={effect.color}
+                strokeWidth={getStrokeWidth(effect, index)}
+                lineCap="round"
+                listening={false}
+              />
+            ))
+          : null}
+        {effect.kind === "concentration-image" && effectImage ? (
+          <KonvaImage image={effectImage} x={0} y={0} width={widthPx} height={heightPx} listening={false} />
+        ) : null}
+        {selected && !canResize ? (
+          <Rect
+            x={0}
+            y={0}
+            width={widthPx}
+            height={heightPx}
+            stroke="#ef476f"
+            strokeWidth={2}
+            dash={[10, 6]}
+            listening={false}
+            name={EXPORT_UI_NAME}
+          />
+        ) : null}
+      </Group>
+      {selected && canResize ? (
+        <Transformer
+          ref={transformerRef}
+          rotateEnabled={false}
+          keepRatio={false}
+          flipEnabled={false}
+          enabledAnchors={[...RESIZE_ANCHORS]}
+          borderStroke="#ef476f"
+          borderStrokeWidth={2}
+          borderDash={[10, 6]}
+          anchorSize={14}
+          anchorCornerRadius={4}
+          anchorFill="#ffffff"
+          anchorStroke="#ef476f"
+          anchorStrokeWidth={2}
+          name={EXPORT_UI_NAME}
         />
       ) : null}
-    </Group>
+    </>
   );
 }
 
@@ -267,6 +330,7 @@ export function CanvasStage(props: CanvasStageProps) {
   }, [cutoutImage, props.cutoutImageUrl, props.onCutoutImageLoaded]);
 
   const isImageDragMode = props.selectedTool === "crop" && props.cropInteractionMode === "image" && Boolean(crop);
+  const canResizeSelectedElement = props.selectedTool === "select" && !props.previewMode;
 
   return (
     <div className="canvas-wrap">
@@ -336,8 +400,10 @@ export function CanvasStage(props: CanvasStageProps) {
               key={effect.id}
               effect={effect}
               selected={props.selectedElementId === effect.id}
+              canResize={canResizeSelectedElement}
               onSelect={() => props.onSelectElement(effect.id)}
               onMove={(patch) => props.onMoveEffect(effect.id, patch)}
+              onResize={(patch) => props.onMoveEffect(effect.id, patch)}
             />
           ))}
           {sourceImage && showSourceLayer ? (
@@ -359,8 +425,10 @@ export function CanvasStage(props: CanvasStageProps) {
               key={effect.id}
               effect={effect}
               selected={props.selectedElementId === effect.id}
+              canResize={canResizeSelectedElement}
               onSelect={() => props.onSelectElement(effect.id)}
               onMove={(patch) => props.onMoveEffect(effect.id, patch)}
+              onResize={(patch) => props.onMoveEffect(effect.id, patch)}
             />
           ))}
         </Layer>
@@ -395,8 +463,10 @@ export function CanvasStage(props: CanvasStageProps) {
               key={effect.id}
               effect={effect}
               selected={props.selectedElementId === effect.id}
+              canResize={canResizeSelectedElement}
               onSelect={() => props.onSelectElement(effect.id)}
               onMove={(patch) => props.onMoveEffect(effect.id, patch)}
+              onResize={(patch) => props.onMoveEffect(effect.id, patch)}
             />
           ))}
 
@@ -405,25 +475,23 @@ export function CanvasStage(props: CanvasStageProps) {
               key={text.id}
               text={text}
               selected={props.selectedElementId === text.id}
+              canResize={canResizeSelectedElement}
               onSelect={() => props.onSelectElement(text.id)}
               onMove={(patch) => props.onMoveText(text.id, patch)}
+              onResize={(patch) => props.onMoveText(text.id, patch)}
             />
           ))}
 
           {sortedStamps.map((stamp) => (
-            <KonvaImage
+            <CanvasStampElement
               key={stamp.id}
+              stamp={stamp}
               image={stampImages[stamp.id]}
-              x={stamp.x}
-              y={stamp.y}
-              width={stamp.widthPx * stamp.scaleRatio}
-              height={stamp.heightPx * stamp.scaleRatio}
-              rotation={stamp.rotation}
-              opacity={stamp.opacity}
-              draggable
-              onClick={() => props.onSelectElement(stamp.id)}
-              onTap={() => props.onSelectElement(stamp.id)}
-              onDragEnd={(event) => props.onMoveStamp(stamp.id, { x: event.target.x(), y: event.target.y() })}
+              selected={props.selectedElementId === stamp.id}
+              canResize={canResizeSelectedElement}
+              onSelect={() => props.onSelectElement(stamp.id)}
+              onMove={(patch) => props.onMoveStamp(stamp.id, patch)}
+              onResize={(patch) => props.onMoveStamp(stamp.id, patch)}
             />
           ))}
 
