@@ -281,7 +281,6 @@ export function EditorPage() {
       setPreviewMode(false);
       setActivePreset(undefined);
       resetHistory();
-      setToast({ type: "info", message: "画像を再読み込みしました。" });
     } catch (error) {
       setToast({
         type: "error",

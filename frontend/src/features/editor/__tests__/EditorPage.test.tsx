@@ -209,6 +209,6 @@ describe("EditorPage", () => {
       expect(loadImageFile).toHaveBeenCalledWith(file);
     });
     expect(screen.getByText(/reselected\.png \/ 800 x 600/)).toBeInTheDocument();
-    expect(screen.getByText("画像を再読み込みしました。")).toBeInTheDocument();
+    expect(screen.queryByText("画像を再読み込みしました。")).not.toBeInTheDocument();
   });
 });
