@@ -6,32 +6,46 @@ type CutoutStatusBannerProps = {
 
 function formatTime(iso?: string) {
   if (!iso) {
-    return "未";
+    return null;
   }
   return new Date(iso).toLocaleTimeString("ja-JP", {
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
   });
 }
 
 function buildSummary(cutout: CutoutState) {
   if (cutout.status === "FAILED") {
-    return cutout.errorMessage ?? "切り抜き処理に失敗しました。再実行してください。";
+    return cutout.errorMessage ?? "切り抜き失敗";
   }
   if (cutout.imageAppliedAt) {
-    return "切り抜き結果を受信し、キャンバス画像を差し替えました。";
+    return "反映済み";
   }
   if (cutout.resultReceivedAt) {
-    return "切り抜き結果を受信しました。キャンバスへ反映しています。";
+    return "結果受信";
   }
   if (cutout.status === "RUNNING") {
-    return "サーバーで背景切り抜きを処理しています。";
+    return "処理中";
   }
   if (cutout.status === "QUEUED") {
-    return "切り抜きジョブを受け付けました。サーバーへ送信済みです。";
+    return "送信済み";
   }
-  return "切り抜きは未実行です。";
+  return "未実行";
+}
+
+function getStatusLabel(status: CutoutState["status"]) {
+  switch (status) {
+    case "FAILED":
+      return "失敗";
+    case "SUCCEEDED":
+      return "完了";
+    case "RUNNING":
+      return "処理中";
+    case "QUEUED":
+      return "待機";
+    default:
+      return "未実行";
+  }
 }
 
 export function CutoutStatusBanner({ cutout }: CutoutStatusBannerProps) {
@@ -42,28 +56,28 @@ export function CutoutStatusBanner({ cutout }: CutoutStatusBannerProps) {
   const steps = [
     {
       key: "queued",
-      label: "画像送信",
+      label: "送信",
       complete: Boolean(cutout.requestStartedAt),
       active: cutout.status === "QUEUED",
       time: formatTime(cutout.requestStartedAt),
     },
     {
       key: "running",
-      label: "サーバー処理",
+      label: "処理",
       complete: cutout.status === "RUNNING" || cutout.status === "SUCCEEDED",
       active: cutout.status === "RUNNING",
       time: formatTime(cutout.lastPolledAt),
     },
     {
       key: "received",
-      label: "結果受信",
+      label: "受信",
       complete: Boolean(cutout.resultReceivedAt),
       active: Boolean(cutout.resultReceivedAt) && !cutout.imageAppliedAt,
       time: formatTime(cutout.resultReceivedAt),
     },
     {
       key: "applied",
-      label: "画像差し替え",
+      label: "反映",
       complete: Boolean(cutout.imageAppliedAt),
       active: false,
       time: formatTime(cutout.imageAppliedAt),
@@ -72,30 +86,30 @@ export function CutoutStatusBanner({ cutout }: CutoutStatusBannerProps) {
 
   return (
     <div className={`cutout-status-card ${cutout.status === "FAILED" ? "error" : ""}`}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
-        <div>
-          <h3 style={{ margin: 0, fontSize: "0.98rem" }}>被写体切り抜きの状態</h3>
-          <p style={{ margin: "6px 0 0" }}>{buildSummary(cutout)}</p>
+      <div className="cutout-status-header">
+        <div className="cutout-status-copy">
+          <h3 className="cutout-status-title">切り抜き</h3>
+          <p className="cutout-status-summary">{buildSummary(cutout)}</p>
         </div>
-        <span className="cutout-status-pill">{cutout.status}</span>
+        <span className="cutout-status-pill">{getStatusLabel(cutout.status)}</span>
       </div>
 
-      <div className="cutout-step-grid">
+      <div className="cutout-step-list">
         {steps.map((step) => (
           <div key={step.key} className={`cutout-step ${step.complete ? "complete" : ""} ${step.active ? "active" : ""}`}>
             <div className="cutout-step-marker">{step.complete ? "OK" : step.active ? "..." : "-"}</div>
-            <div>
-              <div>{step.label}</div>
-              <div className="muted">時刻: {step.time}</div>
-            </div>
+            <span>{step.label}</span>
+            {step.time ? <span className="cutout-step-time">{step.time}</span> : null}
           </div>
         ))}
       </div>
 
-      <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-        <span>ジョブID: {cutout.jobId ?? "未発行"}</span>
-        <span>最終確認: {formatTime(cutout.lastPolledAt)}</span>
-      </div>
+      {cutout.jobId || cutout.lastPolledAt ? (
+        <div className="cutout-status-meta muted">
+          {cutout.jobId ? <span>Job: {cutout.jobId}</span> : null}
+          {cutout.lastPolledAt ? <span>確認 {formatTime(cutout.lastPolledAt)}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

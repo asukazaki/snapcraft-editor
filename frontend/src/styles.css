@@ -147,8 +147,8 @@ button:disabled {
 
 .cutout-status-card {
   margin-bottom: 12px;
-  padding: 14px 16px;
-  border-radius: 16px;
+  padding: 10px 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(20, 33, 61, 0.12);
 }
@@ -159,31 +159,58 @@ button:disabled {
   color: #8f1d14;
 }
 
+.cutout-status-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.cutout-status-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cutout-status-title {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.cutout-status-summary {
+  margin: 0;
+  color: #5f6d7a;
+  font-size: 0.82rem;
+}
+
 .cutout-status-pill {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  padding: 0.25rem 0.65rem;
+  padding: 0.2rem 0.6rem;
   background: rgba(32, 78, 74, 0.1);
   color: #204e4a;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
-.cutout-step-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 10px;
+.cutout-step-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .cutout-step {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border-radius: 12px;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
   background: rgba(20, 33, 61, 0.04);
+  font-size: 0.78rem;
 }
 
 .cutout-step.complete {
@@ -195,15 +222,36 @@ button:disabled {
 }
 
 .cutout-step-marker {
-  min-width: 32px;
-  height: 32px;
+  min-width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid rgba(20, 33, 61, 0.12);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
+}
+
+.cutout-step-time {
+  color: #5f6d7a;
+  font-size: 0.72rem;
+}
+
+.cutout-status-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+  font-size: 0.74rem;
+}
+
+.crop-guide-label {
+  margin: 6px 0 0;
+  color: #204e4a;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .modal-backdrop {
@@ -255,8 +303,9 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .cutout-step-grid {
-    grid-template-columns: 1fr;
+  .cutout-status-header {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .page-shell {

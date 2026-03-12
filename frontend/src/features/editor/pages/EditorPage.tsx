@@ -95,6 +95,15 @@ export function EditorPage() {
   );
   const sizePresets = useMemo(() => presets.filter((preset) => preset.category === "LINE_STAMP"), [presets]);
   const visibleSizePresets = useMemo(() => dedupePresetsByDisplay(sizePresets), [sizePresets]);
+  const cropGuideLabel = useMemo(() => {
+    if (!editorState.crop || previewMode) {
+      return null;
+    }
+    if (activePreset) {
+      return getPresetDisplayLabel(activePreset);
+    }
+    return `自由トリミング / ${editorState.crop.width} x ${editorState.crop.height}`;
+  }, [activePreset, editorState.crop, previewMode]);
 
   if (!session) {
     return <Navigate to="/" replace />;
@@ -315,6 +324,7 @@ export function EditorPage() {
               <p className="muted" style={{ margin: 0 }}>
                 {session.sourceImage.fileName} / {session.canvas.widthPx} x {session.canvas.heightPx}
               </p>
+              {cropGuideLabel ? <p className="crop-guide-label">トリミング枠: {cropGuideLabel}</p> : null}
             </div>
             <select
               value={selectValue}

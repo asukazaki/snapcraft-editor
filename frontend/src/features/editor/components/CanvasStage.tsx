@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import Konva from "konva";
-import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Text, Transformer } from "react-konva";
+import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Transformer } from "react-konva";
 import { ExportPresetDto, GuideMarginDto } from "../../../api/dto";
 import { ConcentrationLineEffect, CropState, ImageTransformState, PlacedStamp, Stroke, TextElement } from "../../../app/store/editorStore";
 import { CropInteractionMode, ToolMode } from "../../../app/store/uiStore";
 import { clampCropRect, CropResizeDirection, resizeCropRect } from "../utils/cropFrame";
 import { normalizeResizedEffectFrame } from "../utils/elementTransform";
-import { getPresetDisplayLabel } from "../utils/presetLabel";
 import { CanvasStampElement } from "./CanvasStampElement";
 import { CanvasTextElement, EXPORT_UI_NAME } from "./CanvasTextElement";
 
@@ -312,16 +311,6 @@ export function CanvasStage(props: CanvasStageProps) {
       height: crop.height - (crop.height * (props.guideMargin.top + props.guideMargin.bottom)) / props.activePreset.heightPx,
     };
   }, [crop, props.activePreset, props.guideMargin]);
-  const cropLabel = useMemo(() => {
-    if (!crop) {
-      return null;
-    }
-    if (props.activePreset) {
-      return getPresetDisplayLabel(props.activePreset);
-    }
-    return `自由トリミング / ${crop.width} x ${crop.height}`;
-  }, [crop, props.activePreset]);
-
   useEffect(() => {
     if (!cutoutImage || !props.cutoutImageUrl) {
       return;
@@ -650,12 +639,6 @@ export function CanvasStage(props: CanvasStageProps) {
                     );
                   })
                 : null}
-              {cropLabel ? (
-                <>
-                  <Rect x={18} y={18} width={320} height={48} fill="rgba(20,33,61,0.72)" cornerRadius={12} listening={false} name={EXPORT_GUIDE_NAME} />
-                  <Text x={30} y={31} fill="#ffffff" fontSize={14} text={cropLabel} listening={false} name={EXPORT_GUIDE_NAME} />
-                </>
-              ) : null}
             </>
           ) : null}
           {props.selectedElementId ? <Circle x={20} y={20} radius={6} fill="#ef476f" name={EXPORT_UI_NAME} /> : null}
