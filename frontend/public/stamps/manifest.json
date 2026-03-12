@@ -1,0 +1,9 @@
+[
+  {
+    "stampId": "stamp_star",
+    "stampName": "スター",
+    "imageUrl": "/stamps/star.svg",
+    "defaultWidthPx": 96,
+    "defaultHeightPx": 96
+  }
+]

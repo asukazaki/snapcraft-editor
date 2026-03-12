@@ -1,0 +1,118 @@
+import { StampAsset } from "../../../api/dto";
+import { CropState, PlacedStamp, TextElement } from "../../../app/store/editorStore";
+import { ToolMode } from "../../../app/store/uiStore";
+import { PenInspector } from "../../drawing/components/PenInspector";
+import { StampPalette } from "../../stamps/components/StampPalette";
+import { TextInspector } from "../../text/components/TextInspector";
+
+type EditorSidebarProps = {
+  selectedTool: ToolMode;
+  crop: CropState | null;
+  blurStrength: number;
+  penColor: string;
+  penThickness: number;
+  stamps: StampAsset[];
+  selectedText: TextElement | null;
+  selectedStamp: PlacedStamp | null;
+  onCropChange: (patch: Partial<CropState>) => void;
+  onBlurChange: (value: number) => void;
+  onPenChange: (color: string, thickness: number) => void;
+  onCreateText: () => void;
+  onUpdateText: (patch: Partial<TextElement>) => void;
+  onRemoveText: () => void;
+  onAddStamp: (stamp: StampAsset) => void;
+  onUpdateStamp: (patch: Partial<PlacedStamp>) => void;
+  onRemoveStamp: () => void;
+};
+
+export function EditorSidebar(props: EditorSidebarProps) {
+  return (
+    <aside className="panel sidebar">
+      <h2 className="section-title">編集設定</h2>
+
+      {props.selectedTool === "crop" && props.crop ? (
+        <>
+          <div className="field-inline">
+            <div className="field-group">
+              <label>X</label>
+              <input type="number" value={props.crop.x} onChange={(event) => props.onCropChange({ x: Number(event.target.value) })} />
+            </div>
+            <div className="field-group">
+              <label>Y</label>
+              <input type="number" value={props.crop.y} onChange={(event) => props.onCropChange({ y: Number(event.target.value) })} />
+            </div>
+          </div>
+          <div className="field-inline">
+            <div className="field-group">
+              <label>幅</label>
+              <input type="number" value={props.crop.width} onChange={(event) => props.onCropChange({ width: Number(event.target.value) })} />
+            </div>
+            <div className="field-group">
+              <label>高さ</label>
+              <input type="number" value={props.crop.height} onChange={(event) => props.onCropChange({ height: Number(event.target.value) })} />
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      {props.selectedTool === "blur" ? (
+        <div className="field-group">
+          <label>背景ぼかし</label>
+          <input type="range" min={0} max={20} value={props.blurStrength} onChange={(event) => props.onBlurChange(Number(event.target.value))} />
+        </div>
+      ) : null}
+
+      {props.selectedTool === "pen" ? (
+        <PenInspector color={props.penColor} thickness={props.penThickness} onChange={props.onPenChange} />
+      ) : null}
+
+      {props.selectedTool === "text" ? (
+        <TextInspector
+          selectedText={props.selectedText}
+          onChange={props.onUpdateText}
+          onCreate={props.onCreateText}
+          onRemove={props.onRemoveText}
+        />
+      ) : null}
+
+      {props.selectedTool === "stamp" ? (
+        <>
+          <StampPalette stamps={props.stamps} onSelect={props.onAddStamp} />
+          {props.selectedStamp ? (
+            <>
+              <div className="field-inline" style={{ marginTop: 16 }}>
+                <div className="field-group">
+                  <label>拡大率</label>
+                  <input
+                    type="number"
+                    step={0.1}
+                    min={0.1}
+                    max={5}
+                    value={props.selectedStamp.scaleRatio}
+                    onChange={(event) => props.onUpdateStamp({ scaleRatio: Number(event.target.value) })}
+                  />
+                </div>
+                <div className="field-group">
+                  <label>回転</label>
+                  <input
+                    type="number"
+                    step={1}
+                    min={-180}
+                    max={180}
+                    value={props.selectedStamp.rotation}
+                    onChange={(event) => props.onUpdateStamp({ rotation: Number(event.target.value) })}
+                  />
+                </div>
+              </div>
+              <button className="secondary" onClick={props.onRemoveStamp}>
+                選択スタンプを削除
+              </button>
+            </>
+          ) : null}
+        </>
+      ) : null}
+
+      {props.selectedTool === "select" ? <p className="muted">キャンバス上のテキストやスタンプを選択して移動できます。</p> : null}
+    </aside>
+  );
+}

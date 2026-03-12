@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Python backend
+backend/.venv/
+backend/.pytest_cache/
+backend/__pycache__/
+backend/**/*.pyc
+backend/**/*.pyo
+backend/**/*.pyd
+backend/**/__pycache__/
+
+# Python local data
+backend/data/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Test outputs
+coverage/
+playwright-report/
+test-results/
+
+# Editors and logs
+*.log

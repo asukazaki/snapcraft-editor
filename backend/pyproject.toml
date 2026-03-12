@@ -1,0 +1,28 @@
+[project]
+name = "browser-photo-editor-backend"
+version = "0.1.0"
+description = "Draft backend for browser photo editor"
+requires-python = ">=3.9"
+dependencies = [
+  "alembic>=1.16.0",
+  "fastapi>=0.116.0",
+  "pillow>=11.1.0",
+  "pydantic-settings>=2.8.0",
+  "rembg>=2.0.60",
+  "sqlalchemy>=2.0.39",
+  "uvicorn[standard]>=0.35.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28.1",
+  "pytest>=8.3.5",
+  "pytest-mock>=3.14.0",
+]
+
+[build-system]
+requires = ["setuptools>=80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
