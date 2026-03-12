@@ -1,13 +1,16 @@
 import { ExportPresetDto, StampAsset } from "../../../api/dto";
-import { CropState, PlacedStamp, TextElement } from "../../../app/store/editorStore";
-import { ToolMode } from "../../../app/store/uiStore";
+import { CropState, ImageTransformState, PlacedStamp, TextElement } from "../../../app/store/editorStore";
+import { CropInteractionMode, ToolMode } from "../../../app/store/uiStore";
 import { PenInspector } from "../../drawing/components/PenInspector";
 import { StampPalette } from "../../stamps/components/StampPalette";
 import { TextInspector } from "../../text/components/TextInspector";
+import { getPresetDisplayLabel } from "../utils/presetLabel";
 
 type EditorSidebarProps = {
   selectedTool: ToolMode;
   crop: CropState | null;
+  imageTransform: ImageTransformState;
+  cropInteractionMode: CropInteractionMode;
   activePreset: ExportPresetDto | null;
   canvasBackgroundColor: string;
   blurStrength: number;
@@ -17,6 +20,9 @@ type EditorSidebarProps = {
   selectedText: TextElement | null;
   selectedStamp: PlacedStamp | null;
   onCropChange: (patch: Partial<CropState>) => void;
+  onCropInteractionModeChange: (mode: CropInteractionMode) => void;
+  onImageZoomChange: (scale: number) => void;
+  onImageZoomChangeCommitted: () => void;
   onCanvasBackgroundColorChange: (value: string) => void;
   onBlurChange: (value: number) => void;
   onPenChange: (color: string, thickness: number) => void;
@@ -37,9 +43,57 @@ export function EditorSidebar(props: EditorSidebarProps) {
         <>
           <p className="muted">
             {props.activePreset
-              ? `${props.activePreset.presetName} (${props.activePreset.widthPx} x ${props.activePreset.heightPx}) の枠を動かして切り出し位置を調整します。`
-              : "右上のサイズ選択で保存サイズを選ぶと、トリミング枠が表示されます。"}
+              ? `${getPresetDisplayLabel(props.activePreset)} の固定枠に対して、枠移動と画像移動を切り替えて位置を合わせます。`
+              : "自由トリミングでは枠移動、画像移動、上下左右と四隅ハンドルのサイズ調整ができます。"}
           </p>
+          <div className="field-group">
+            <label>トリミング操作</label>
+            <div className="field-inline">
+              <button
+                className={props.cropInteractionMode === "frame" ? undefined : "secondary"}
+                type="button"
+                onClick={() => props.onCropInteractionModeChange("frame")}
+              >
+                枠を動かす
+              </button>
+              <button
+                className={props.cropInteractionMode === "image" ? undefined : "secondary"}
+                type="button"
+                onClick={() => props.onCropInteractionModeChange("image")}
+              >
+                画像を動かす
+              </button>
+            </div>
+          </div>
+          <div className="field-group">
+            <label>画像ズーム</label>
+            <input
+              type="range"
+              min={0.25}
+              max={4}
+              step={0.05}
+              value={props.imageTransform.scale}
+              onChange={(event) => props.onImageZoomChange(Number(event.target.value))}
+              onMouseUp={props.onImageZoomChangeCommitted}
+              onTouchEnd={props.onImageZoomChangeCommitted}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+              <span className="muted">{Math.round(props.imageTransform.scale * 100)}%</span>
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => {
+                  props.onImageZoomChange(1);
+                  props.onImageZoomChangeCommitted();
+                }}
+              >
+                100% に戻す
+              </button>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              画像移動モード中はキャンバス上をドラッグして位置を合わせます。
+            </p>
+          </div>
           <div className="field-inline">
             <div className="field-group">
               <label>X</label>

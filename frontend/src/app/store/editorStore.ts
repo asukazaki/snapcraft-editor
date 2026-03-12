@@ -8,6 +8,12 @@ export type CropState = {
   height: number;
 };
 
+export type ImageTransformState = {
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+};
+
 export type CutoutState = {
   jobId?: string;
   status: "IDLE" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
@@ -60,6 +66,7 @@ export type PlacedStamp = {
 
 export type EditorSerializableState = {
   crop: CropState | null;
+  imageTransform: ImageTransformState;
   cutout: CutoutState;
   canvasBackgroundColor: string;
   blurStrength: number;
@@ -74,6 +81,7 @@ type EditorStore = EditorSerializableState & {
   resetForImage: (crop: CropState) => void;
   replaceAll: (state: EditorSerializableState) => void;
   setCrop: (crop: CropState) => void;
+  setImageTransform: (imageTransform: ImageTransformState) => void;
   setCutoutState: (cutout: Partial<CutoutState>) => void;
   setCanvasBackgroundColor: (value: string) => void;
   setBlurStrength: (value: number) => void;
@@ -89,6 +97,11 @@ type EditorStore = EditorSerializableState & {
 
 const initialState: EditorSerializableState = {
   crop: null,
+  imageTransform: {
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+  },
   cutout: { status: "IDLE" },
   canvasBackgroundColor: "#ffffff",
   blurStrength: 0,
@@ -104,6 +117,7 @@ export const useEditorStore = create<EditorStore>((set) => ({
   resetForImage: (crop) => set({ ...initialState, crop }),
   replaceAll: (state) => set({ ...state }),
   setCrop: (crop) => set({ crop }),
+  setImageTransform: (imageTransform) => set({ imageTransform }),
   setCutoutState: (cutout) => set((state) => ({ cutout: { ...state.cutout, ...cutout } })),
   setCanvasBackgroundColor: (canvasBackgroundColor) => set({ canvasBackgroundColor }),
   setBlurStrength: (value) => set({ blurStrength: value }),
@@ -123,6 +137,7 @@ export function getEditorSnapshot(): EditorSerializableState {
   const state = useEditorStore.getState();
   return {
     crop: state.crop ? { ...state.crop } : null,
+    imageTransform: { ...state.imageTransform },
     cutout: { ...state.cutout },
     canvasBackgroundColor: state.canvasBackgroundColor,
     blurStrength: state.blurStrength,

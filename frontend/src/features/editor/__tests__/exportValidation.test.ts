@@ -6,6 +6,7 @@ describe("validateExportCondition", () => {
     const issues = validateExportCondition(
       {
         crop: { x: 0, y: 0, width: 100, height: 100 },
+        imageTransform: { scale: 1, offsetX: 0, offsetY: 0 },
         cutout: { status: "IDLE" },
         canvasBackgroundColor: "#ffffff",
         blurStrength: 0,

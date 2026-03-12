@@ -14,15 +14,33 @@ import { CanvasStage } from "../components/CanvasStage";
 import { EditorSidebar } from "../components/EditorSidebar";
 import { SaveDialog } from "../components/SaveDialog";
 import { buildCropRectForPreset, clampCropRect } from "../utils/cropFrame";
+import { clampImageScale, zoomImageTransform } from "../utils/imageTransform";
+import { dedupePresetsByDisplay, getPresetDisplayLabel, resolvePresetOptionId } from "../utils/presetLabel";
 import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 export function EditorPage() {
   const stageRef = useRef<Konva.Stage | null>(null);
-  const { session, editorState, selectedTool, activePreset, previewMode, saveDialogOpen, setSelectedTool, setPreviewMode, openSaveDialog, closeSaveDialog, undoHistory, redoHistory } =
+  const {
+    session,
+    editorState,
+    selectedTool,
+    cropInteractionMode,
+    activePreset,
+    previewMode,
+    saveDialogOpen,
+    setSelectedTool,
+    setCropInteractionMode,
+    setPreviewMode,
+    openSaveDialog,
+    closeSaveDialog,
+    undoHistory,
+    redoHistory,
+  } =
     useEditorSession();
   const stamps = useAppStore((state) => state.stamps);
   const presets = useAppStore((state) => state.presets);
   const setCrop = useEditorStore((state) => state.setCrop);
+  const setImageTransform = useEditorStore((state) => state.setImageTransform);
   const setCanvasBackgroundColor = useEditorStore((state) => state.setCanvasBackgroundColor);
   const setBlurStrength = useEditorStore((state) => state.setBlurStrength);
   const setPenStyle = useEditorStore((state) => state.setPenStyle);
@@ -68,10 +86,13 @@ export function EditorPage() {
     [editorState.stamps, selectedElementId]
   );
   const sizePresets = useMemo(() => presets.filter((preset) => preset.category === "LINE_STAMP"), [presets]);
+  const visibleSizePresets = useMemo(() => dedupePresetsByDisplay(sizePresets), [sizePresets]);
 
   if (!session) {
     return <Navigate to="/" replace />;
   }
+
+  const selectValue = resolvePresetOptionId(session.activePresetId, sizePresets);
 
   const handlePresetChange = (presetId: string) => {
     if (!presetId) {
@@ -99,6 +120,14 @@ export function EditorPage() {
     pushHistorySnapshot();
   };
 
+  const handleImageZoomChange = (scale: number) => {
+    const clampedScale = clampImageScale(scale);
+    const anchorX = editorState.crop ? editorState.crop.x + editorState.crop.width / 2 : session.canvas.widthPx / 2;
+    const anchorY = editorState.crop ? editorState.crop.y + editorState.crop.height / 2 : session.canvas.heightPx / 2;
+
+    setImageTransform(zoomImageTransform(editorState.imageTransform, clampedScale, anchorX, anchorY));
+  };
+
   return (
     <div className="page-shell">
       {toast ? <div className={`message ${toast.type}`}>{toast.message}</div> : null}
@@ -119,6 +148,8 @@ export function EditorPage() {
         <EditorSidebar
           selectedTool={selectedTool}
           crop={editorState.crop}
+          imageTransform={editorState.imageTransform}
+          cropInteractionMode={cropInteractionMode}
           activePreset={activePreset}
           canvasBackgroundColor={editorState.canvasBackgroundColor}
           blurStrength={editorState.blurStrength}
@@ -132,6 +163,9 @@ export function EditorPage() {
             setCrop(clampCropRect({ ...editorState.crop, ...patch }, session.canvas.widthPx, session.canvas.heightPx));
             pushHistorySnapshot();
           }}
+          onCropInteractionModeChange={setCropInteractionMode}
+          onImageZoomChange={handleImageZoomChange}
+          onImageZoomChangeCommitted={() => pushHistorySnapshot()}
           onCanvasBackgroundColorChange={(value) => {
             setCanvasBackgroundColor(value);
             pushHistorySnapshot();
@@ -215,13 +249,13 @@ export function EditorPage() {
               </p>
             </div>
             <select
-              value={session.activePresetId ?? ""}
+              value={selectValue}
               onChange={(event) => handlePresetChange(event.target.value)}
             >
               <option value="">ガイドなし</option>
-              {sizePresets.map((preset) => (
+              {visibleSizePresets.map((preset) => (
                 <option key={preset.presetId} value={preset.presetId}>
-                  {preset.presetName} ({preset.widthPx}x{preset.heightPx})
+                  {getPresetDisplayLabel(preset)}
                 </option>
               ))}
             </select>
@@ -236,6 +270,8 @@ export function EditorPage() {
             sourceImageUrl={session.sourceImage.dataUrl}
             canvasBackgroundColor={editorState.canvasBackgroundColor}
             crop={editorState.crop}
+            imageTransform={editorState.imageTransform}
+            cropInteractionMode={cropInteractionMode}
             cutoutImageUrl={editorState.cutout.resultImageUrl}
             blurStrength={editorState.blurStrength}
             strokes={editorState.strokes}
@@ -251,6 +287,8 @@ export function EditorPage() {
             onSelectElement={setSelectedElementId}
             onCropChange={(crop) => setCrop(clampCropRect(crop, session.canvas.widthPx, session.canvas.heightPx))}
             onCropChangeCommitted={() => pushHistorySnapshot()}
+            onImageTransformChange={setImageTransform}
+            onImageTransformChangeCommitted={() => pushHistorySnapshot()}
             onCutoutImageLoaded={markCutoutImageApplied}
             onCommitStroke={(stroke) => {
               addStroke(stroke);

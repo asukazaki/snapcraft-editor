@@ -5,13 +5,16 @@ import { normalizeTextDecoration } from "../../../shared/constants/textStyles";
 import {
   LegacySnapshotDocument,
   LegacySnapshotV100Document,
+  LegacySnapshotV130Document,
   LegacySnapshotV120Document,
   SnapshotDocument,
   legacySnapshotSchema,
+  legacySnapshotV130Schema,
   legacySnapshotV100Schema,
   legacySnapshotV120Schema,
   snapshotSchema,
 } from "../model/snapshotSchema";
+import { createDefaultImageTransform } from "../utils/imageTransform";
 
 function normalizeTextElement(
   text: LegacySnapshotV100Document["editorState"]["texts"][number] | LegacySnapshotDocument["editorState"]["texts"][number] | TextElement
@@ -32,13 +35,14 @@ function normalizeTextElement(
 }
 
 export function normalizeSnapshotDocument(
-  document: SnapshotDocument | LegacySnapshotV120Document | LegacySnapshotDocument | LegacySnapshotV100Document
+  document: SnapshotDocument | LegacySnapshotV130Document | LegacySnapshotV120Document | LegacySnapshotDocument | LegacySnapshotV100Document
 ): SnapshotDocument {
   return {
-    schemaVersion: "1.3.0",
+    schemaVersion: "1.4.0",
     session: document.session,
     editorState: {
       ...document.editorState,
+      imageTransform: "imageTransform" in document.editorState ? document.editorState.imageTransform : createDefaultImageTransform(),
       canvasBackgroundColor: "canvasBackgroundColor" in document.editorState ? document.editorState.canvasBackgroundColor : "#ffffff",
       texts: document.editorState.texts.map((text) => normalizeTextElement(text)),
     },
@@ -48,7 +52,7 @@ export function normalizeSnapshotDocument(
 export async function createSnapshotArchive(session: EditorSession, editorState: EditorSerializableState): Promise<Blob> {
   const zip = new JSZip();
   const document: SnapshotDocument = {
-    schemaVersion: "1.3.0",
+    schemaVersion: "1.4.0",
     session,
     editorState,
   };
@@ -72,6 +76,9 @@ export async function parseSnapshotArchive(file: File): Promise<SnapshotDocument
   }
   if (parsed?.schemaVersion === "1.2.0") {
     return normalizeSnapshotDocument(legacySnapshotV120Schema.parse(parsed));
+  }
+  if (parsed?.schemaVersion === "1.3.0") {
+    return normalizeSnapshotDocument(legacySnapshotV130Schema.parse(parsed));
   }
   return normalizeSnapshotDocument(snapshotSchema.parse(parsed));
 }

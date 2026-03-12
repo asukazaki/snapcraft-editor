@@ -8,6 +8,7 @@ import { downloadBlob } from "../../../shared/utils/file";
 import { renderExportBlob } from "../services/exportService";
 import { createSnapshotArchive } from "../services/snapshotService";
 import { validateExportCondition } from "../utils/exportValidation";
+import { getPresetDisplayLabel } from "../utils/presetLabel";
 
 type SaveDialogProps = {
   open: boolean;
@@ -73,7 +74,7 @@ export function SaveDialog({ open, stage, presets, session, editorState, activeP
       const blob = await renderExportBlob(stage, selectedPreset, {
         format,
         fileName,
-        crop: saveType === "PRESET" ? editorState.crop : null,
+        crop: editorState.crop,
       });
       downloadBlob(blob, `${fileName || "edited-image"}.${format.toLowerCase()}`);
       setSessionStatus("SAVED");
@@ -111,12 +112,10 @@ export function SaveDialog({ open, stage, presets, session, editorState, activeP
 
         {saveType === "PRESET" ? (
           <div className="field-group">
-            <label>選択中のサイズ</label>
+            <label>選択中の種類とサイズ</label>
             <div className="panel" style={{ padding: 12, borderRadius: 14 }}>
               {selectedPreset ? (
-                <span>
-                  {selectedPreset.presetName} ({selectedPreset.widthPx}x{selectedPreset.heightPx})
-                </span>
+                <span>{getPresetDisplayLabel(selectedPreset)}</span>
               ) : (
                 <span>未選択</span>
               )}

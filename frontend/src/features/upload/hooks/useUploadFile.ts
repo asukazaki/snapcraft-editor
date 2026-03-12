@@ -19,6 +19,11 @@ type SnapshotLoadResult = {
 function buildDefaultEditorState(crop: CropState): EditorSerializableState {
   return {
     crop,
+    imageTransform: {
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+    },
     cutout: { status: "IDLE" },
     canvasBackgroundColor: "#ffffff",
     blurStrength: 0,

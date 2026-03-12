@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCropRectForPreset, clampCropRect } from "../utils/cropFrame";
+import { buildCropRectForPreset, clampCropRect, resizeCropRect } from "../utils/cropFrame";
 
 describe("cropFrame", () => {
   it("プリセット比率でキャンバス内に収まるクロップ枠を作る", () => {
@@ -32,6 +32,24 @@ describe("cropFrame", () => {
       y: 560,
       width: 500,
       height: 80,
+    });
+  });
+
+  it("自由トリミングの右下ハンドルで枠サイズを変更できる", () => {
+    expect(
+      resizeCropRect({
+        crop: { x: 100, y: 120, width: 200, height: 160 },
+        direction: "se",
+        pointerX: 380,
+        pointerY: 360,
+        canvasWidth: 960,
+        canvasHeight: 640,
+      })
+    ).toEqual({
+      x: 100,
+      y: 120,
+      width: 280,
+      height: 240,
     });
   });
 });

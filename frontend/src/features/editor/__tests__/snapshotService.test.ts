@@ -4,7 +4,7 @@ import { createSnapshotArchive, parseSnapshotArchive } from "../services/snapsho
 import { DEFAULT_TEXT_BOX_HEIGHT_PX, DEFAULT_TEXT_BOX_WIDTH_PX, DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 describe("snapshotService", () => {
-  it("1.3.0 スナップショットでテキスト装飾と背景色を保存・復元する", async () => {
+  it("1.4.0 スナップショットでテキスト装飾と背景色を保存・復元する", async () => {
     const session = {
       sessionId: "sess_1",
       status: "EDITING" as const,
@@ -24,6 +24,7 @@ describe("snapshotService", () => {
     };
     const editorState = {
       crop: { x: 0, y: 0, width: 300, height: 200 },
+      imageTransform: { scale: 1.6, offsetX: -40, offsetY: -20 },
       cutout: { status: "IDLE" as const },
       canvasBackgroundColor: "#dbeafe",
       blurStrength: 0,
@@ -54,8 +55,9 @@ describe("snapshotService", () => {
     const archive = await createSnapshotArchive(session, editorState);
     const parsed = await parseSnapshotArchive(new File([archive], "snapshot.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.3.0");
+    expect(parsed.schemaVersion).toBe("1.4.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#dbeafe");
+    expect(parsed.editorState.imageTransform).toEqual({ scale: 1.6, offsetX: -40, offsetY: -20 });
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "thought-classic",
@@ -121,8 +123,9 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy-v120.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.3.0");
+    expect(parsed.schemaVersion).toBe("1.4.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#ffffff");
+    expect(parsed.editorState.imageTransform).toEqual({ scale: 1, offsetX: 0, offsetY: 0 });
     expect(parsed.editorState.texts[0]).toMatchObject({
       backgroundStyle: "thought-wave",
       backgroundColor: "#fff4cc",
@@ -182,8 +185,9 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy-v110.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.3.0");
+    expect(parsed.schemaVersion).toBe("1.4.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#ffffff");
+    expect(parsed.editorState.imageTransform).toEqual({ scale: 1, offsetX: 0, offsetY: 0 });
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "bubble-right",
@@ -243,8 +247,9 @@ describe("snapshotService", () => {
     const archive = await zip.generateAsync({ type: "blob" });
     const parsed = await parseSnapshotArchive(new File([archive], "legacy.zip", { type: "application/zip" }));
 
-    expect(parsed.schemaVersion).toBe("1.3.0");
+    expect(parsed.schemaVersion).toBe("1.4.0");
     expect(parsed.editorState.canvasBackgroundColor).toBe("#ffffff");
+    expect(parsed.editorState.imageTransform).toEqual({ scale: 1, offsetX: 0, offsetY: 0 });
     expect(parsed.editorState.texts[0]).toMatchObject({
       fontFamily: DEFAULT_TEXT_FONT_FAMILY,
       backgroundStyle: "none",

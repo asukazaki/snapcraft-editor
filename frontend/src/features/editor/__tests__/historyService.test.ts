@@ -9,6 +9,7 @@ describe("historyService", () => {
     useHistoryStore.getState().clear();
     useEditorStore.setState({
       crop: null,
+      imageTransform: { scale: 1, offsetX: 0, offsetY: 0 },
       cutout: { status: "IDLE" },
       canvasBackgroundColor: "#ffffff",
       blurStrength: 0,

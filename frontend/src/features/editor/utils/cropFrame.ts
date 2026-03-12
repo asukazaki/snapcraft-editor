@@ -1,14 +1,17 @@
 import { CropState } from "../../../app/store/editorStore";
 
 const CROP_FRAME_PADDING_PX = 24;
+export const MIN_CROP_SIZE_PX = 32;
+
+export type CropResizeDirection = "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
 export function clampCropRect(crop: CropState, canvasWidth: number, canvasHeight: number): CropState {
-  const width = clamp(Math.round(crop.width), 1, canvasWidth);
-  const height = clamp(Math.round(crop.height), 1, canvasHeight);
+  const width = clamp(Math.round(crop.width), MIN_CROP_SIZE_PX, canvasWidth);
+  const height = clamp(Math.round(crop.height), MIN_CROP_SIZE_PX, canvasHeight);
   const x = clamp(Math.round(crop.x), 0, canvasWidth - width);
   const y = clamp(Math.round(crop.y), 0, canvasHeight - height);
 
@@ -37,6 +40,45 @@ export function buildCropRectForPreset(params: {
       y: centerY - height / 2,
       width,
       height,
+    },
+    canvasWidth,
+    canvasHeight
+  );
+}
+
+export function resizeCropRect(params: {
+  crop: CropState;
+  direction: CropResizeDirection;
+  pointerX: number;
+  pointerY: number;
+  canvasWidth: number;
+  canvasHeight: number;
+}): CropState {
+  const { crop, direction, pointerX, pointerY, canvasWidth, canvasHeight } = params;
+  let left = crop.x;
+  let top = crop.y;
+  let right = crop.x + crop.width;
+  let bottom = crop.y + crop.height;
+
+  if (direction.includes("w")) {
+    left = clamp(Math.round(pointerX), 0, right - MIN_CROP_SIZE_PX);
+  }
+  if (direction.includes("e")) {
+    right = clamp(Math.round(pointerX), left + MIN_CROP_SIZE_PX, canvasWidth);
+  }
+  if (direction.includes("n")) {
+    top = clamp(Math.round(pointerY), 0, bottom - MIN_CROP_SIZE_PX);
+  }
+  if (direction.includes("s")) {
+    bottom = clamp(Math.round(pointerY), top + MIN_CROP_SIZE_PX, canvasHeight);
+  }
+
+  return clampCropRect(
+    {
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
     },
     canvasWidth,
     canvasHeight

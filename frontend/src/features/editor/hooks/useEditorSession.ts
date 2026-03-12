@@ -11,6 +11,7 @@ export function useEditorSession() {
   const session = useSessionStore((state) => state.session);
   const setSessionStatus = useSessionStore((state) => state.setSessionStatus);
   const crop = useEditorStore((state) => state.crop);
+  const imageTransform = useEditorStore((state) => state.imageTransform);
   const cutout = useEditorStore((state) => state.cutout);
   const canvasBackgroundColor = useEditorStore((state) => state.canvasBackgroundColor);
   const blurStrength = useEditorStore((state) => state.blurStrength);
@@ -20,7 +21,9 @@ export function useEditorSession() {
   const stamps = useEditorStore((state) => state.stamps);
   const strokes = useEditorStore((state) => state.strokes);
   const selectedTool = useUiStore((state) => state.selectedTool);
+  const cropInteractionMode = useUiStore((state) => state.cropInteractionMode);
   const setSelectedTool = useUiStore((state) => state.setSelectedTool);
+  const setCropInteractionMode = useUiStore((state) => state.setCropInteractionMode);
   const saveDialogOpen = useUiStore((state) => state.saveDialogOpen);
   const setSaveDialogOpen = useUiStore((state) => state.setSaveDialogOpen);
   const previewMode = useUiStore((state) => state.previewMode);
@@ -28,6 +31,7 @@ export function useEditorSession() {
 
   const editorState = {
     crop,
+    imageTransform,
     cutout,
     canvasBackgroundColor,
     blurStrength,
@@ -47,9 +51,11 @@ export function useEditorSession() {
     session,
     editorState,
     selectedTool,
+    cropInteractionMode,
     saveDialogOpen,
     previewMode,
     setSelectedTool,
+    setCropInteractionMode,
     setPreviewMode,
     openSaveDialog: () => {
       setSessionStatus("SAVE_CONFIRMING");

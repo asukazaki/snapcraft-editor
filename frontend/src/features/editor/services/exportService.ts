@@ -41,8 +41,8 @@ export async function renderExportBlob(
   const image = await dataUrlToImage(dataUrl);
 
   const canvas = document.createElement("canvas");
-  canvas.width = preset?.widthPx ?? stage.width();
-  canvas.height = preset?.heightPx ?? stage.height();
+  canvas.width = preset?.widthPx ?? options.crop?.width ?? stage.width();
+  canvas.height = preset?.heightPx ?? options.crop?.height ?? stage.height();
   const context = canvas.getContext("2d");
   if (!context) {
     throw new Error("保存用キャンバスを生成できませんでした。");
@@ -52,7 +52,7 @@ export async function renderExportBlob(
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
-  if (preset && options.crop) {
+  if (options.crop) {
     context.drawImage(
       image,
       options.crop.x,
