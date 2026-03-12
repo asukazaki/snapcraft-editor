@@ -13,6 +13,8 @@ import { CutoutStatusBanner } from "../components/CutoutStatusBanner";
 import { CanvasStage } from "../components/CanvasStage";
 import { EditorSidebar } from "../components/EditorSidebar";
 import { SaveDialog } from "../components/SaveDialog";
+import { buildCropRectForPreset, clampCropRect } from "../utils/cropFrame";
+import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
 
 export function EditorPage() {
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -33,7 +35,7 @@ export function EditorPage() {
   const selectedElementId = useUiStore((state) => state.selectedElementId);
   const setSelectedElementId = useUiStore((state) => state.setSelectedElementId);
   const toast = useUiStore((state) => state.toast);
-  const { startCutout, cancelPolling } = useCutoutJob();
+  const { startCutout, cancelPolling, markCutoutImageApplied } = useCutoutJob();
   const setActivePreset = useSessionStore((state) => state.setActivePreset);
 
   useEffect(() => {
@@ -41,6 +43,20 @@ export function EditorPage() {
       cancelPolling();
     };
   }, [cancelPolling]);
+
+  useEffect(() => {
+    if (!session || !activePreset || editorState.crop) {
+      return;
+    }
+    setCrop(
+      buildCropRectForPreset({
+        canvasWidth: session.canvas.widthPx,
+        canvasHeight: session.canvas.heightPx,
+        presetWidth: activePreset.widthPx,
+        presetHeight: activePreset.heightPx,
+      })
+    );
+  }, [activePreset, editorState.crop, session, setCrop]);
 
   const selectedText = useMemo(
     () => editorState.texts.find((item) => item.id === selectedElementId) ?? null,
@@ -50,10 +66,37 @@ export function EditorPage() {
     () => editorState.stamps.find((item) => item.id === selectedElementId) ?? null,
     [editorState.stamps, selectedElementId]
   );
+  const sizePresets = useMemo(() => presets.filter((preset) => preset.category === "LINE_STAMP"), [presets]);
 
   if (!session) {
     return <Navigate to="/" replace />;
   }
+
+  const handlePresetChange = (presetId: string) => {
+    if (!presetId) {
+      setActivePreset(undefined);
+      return;
+    }
+
+    const preset = sizePresets.find((item) => item.presetId === presetId);
+    if (!preset) {
+      setActivePreset(undefined);
+      return;
+    }
+
+    setActivePreset(preset.presetId);
+    setSelectedTool("crop");
+    setCrop(
+      buildCropRectForPreset({
+        canvasWidth: session.canvas.widthPx,
+        canvasHeight: session.canvas.heightPx,
+        presetWidth: preset.widthPx,
+        presetHeight: preset.heightPx,
+        currentCrop: editorState.crop,
+      })
+    );
+    pushHistorySnapshot();
+  };
 
   return (
     <div className="page-shell">
@@ -75,6 +118,7 @@ export function EditorPage() {
         <EditorSidebar
           selectedTool={selectedTool}
           crop={editorState.crop}
+          activePreset={activePreset}
           blurStrength={editorState.blurStrength}
           penColor={editorState.penColor}
           penThickness={editorState.penThickness}
@@ -83,7 +127,7 @@ export function EditorPage() {
           selectedStamp={selectedStamp}
           onCropChange={(patch) => {
             if (!editorState.crop) return;
-            setCrop({ ...editorState.crop, ...patch });
+            setCrop(clampCropRect({ ...editorState.crop, ...patch }, session.canvas.widthPx, session.canvas.heightPx));
             pushHistorySnapshot();
           }}
           onBlurChange={(value) => {
@@ -97,7 +141,10 @@ export function EditorPage() {
               id,
               content: "テキスト",
               fontSize: 32,
+              fontFamily: DEFAULT_TEXT_FONT_FAMILY,
               fontColor: "#111827",
+              backgroundStyle: "none",
+              backgroundColor: null,
               x: 60,
               y: 60,
               rotation: 0,
@@ -160,18 +207,18 @@ export function EditorPage() {
             </div>
             <select
               value={session.activePresetId ?? ""}
-              onChange={(event) => setActivePreset(event.target.value || undefined)}
+              onChange={(event) => handlePresetChange(event.target.value)}
             >
               <option value="">ガイドなし</option>
-              {presets.map((preset) => (
+              {sizePresets.map((preset) => (
                 <option key={preset.presetId} value={preset.presetId}>
-                  {preset.presetName}
+                  {preset.presetName} ({preset.widthPx}x{preset.heightPx})
                 </option>
               ))}
             </select>
           </div>
 
-          <CutoutStatusBanner status={editorState.cutout.status} errorMessage={editorState.cutout.errorMessage} />
+          <CutoutStatusBanner cutout={editorState.cutout} />
 
           <CanvasStage
             stageRef={stageRef}
@@ -184,6 +231,7 @@ export function EditorPage() {
             strokes={editorState.strokes}
             texts={editorState.texts}
             stamps={editorState.stamps}
+            activePreset={activePreset}
             selectedTool={selectedTool}
             selectedElementId={selectedElementId}
             previewMode={previewMode}
@@ -191,6 +239,9 @@ export function EditorPage() {
             penColor={editorState.penColor}
             penThickness={editorState.penThickness}
             onSelectElement={setSelectedElementId}
+            onCropChange={(crop) => setCrop(clampCropRect(crop, session.canvas.widthPx, session.canvas.heightPx))}
+            onCropChangeCommitted={() => pushHistorySnapshot()}
+            onCutoutImageLoaded={markCutoutImageApplied}
             onCommitStroke={(stroke) => {
               addStroke(stroke);
               pushHistorySnapshot();
@@ -213,6 +264,7 @@ export function EditorPage() {
         presets={presets}
         session={session}
         editorState={editorState}
+        activePreset={activePreset}
         onClose={(reason) => {
           if (reason === "cancel") {
             useSessionStore.getState().setSessionStatus("EDITING");

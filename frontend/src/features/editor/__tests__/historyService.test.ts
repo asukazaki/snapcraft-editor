@@ -1,0 +1,53 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useEditorStore } from "../../../app/store/editorStore";
+import { useHistoryStore } from "../../../app/store/historyStore";
+import { resetHistory, pushHistorySnapshot } from "../services/historyService";
+import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
+
+describe("historyService", () => {
+  beforeEach(() => {
+    useHistoryStore.getState().clear();
+    useEditorStore.setState({
+      crop: null,
+      cutout: { status: "IDLE" },
+      blurStrength: 0,
+      penColor: "#d62828",
+      penThickness: 6,
+      strokes: [],
+      texts: [
+        {
+          id: "text_1",
+          content: "履歴",
+          fontSize: 32,
+          fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+          fontColor: "#111827",
+          backgroundStyle: "box",
+          backgroundColor: "#ffffff",
+          x: 60,
+          y: 60,
+          rotation: 0,
+          zOrder: 0,
+        },
+      ],
+      stamps: [],
+    });
+  });
+
+  it("背景スタイルと背景色を履歴スナップショットに保持する", () => {
+    resetHistory();
+
+    useEditorStore.getState().updateText("text_1", {
+      backgroundStyle: "bubble-left",
+      backgroundColor: "#ffeeaa",
+    });
+    pushHistorySnapshot();
+
+    const latest = useHistoryStore.getState().past.at(-1);
+
+    expect(latest?.texts[0]).toMatchObject({
+      backgroundStyle: "bubble-left",
+      backgroundColor: "#ffeeaa",
+      fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+    });
+  });
+});

@@ -1,10 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import Konva from "konva";
-import { Circle, Image as KonvaImage, Layer, Line, Rect, Stage, Text } from "react-konva";
+import { Circle, Image as KonvaImage, Label, Layer, Line, Rect, Stage, Tag, Text } from "react-konva";
+import { ExportPresetDto, GuideMarginDto } from "../../../api/dto";
 import { CropState, PlacedStamp, Stroke, TextElement } from "../../../app/store/editorStore";
 import { ToolMode } from "../../../app/store/uiStore";
-import { GuideMarginDto } from "../../../api/dto";
+import { clampCropRect } from "../utils/cropFrame";
+import { TextBackgroundStyle } from "../../../shared/constants/textStyles";
+
+const EXPORT_GUIDE_NAME = "export-guide";
+const TEXT_BACKGROUND_PADDING = 14;
+const TEXT_BACKGROUND_CORNER_RADIUS = 18;
+const TEXT_BACKGROUND_STROKE = "rgba(20, 33, 61, 0.18)";
+const TEXT_POINTER_WIDTH = 18;
+const TEXT_POINTER_HEIGHT = 14;
+
+function getPointerDirection(style: TextBackgroundStyle): "none" | "up" | "right" | "down" | "left" {
+  switch (style) {
+    case "bubble-up":
+      return "up";
+    case "bubble-right":
+      return "right";
+    case "bubble-down":
+      return "down";
+    case "bubble-left":
+      return "left";
+    default:
+      return "none";
+  }
+}
 
 function useImageElement(src?: string) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -33,6 +57,7 @@ type CanvasStageProps = {
   strokes: Stroke[];
   texts: TextElement[];
   stamps: PlacedStamp[];
+  activePreset: ExportPresetDto | null;
   selectedTool: ToolMode;
   selectedElementId: string | null;
   previewMode: boolean;
@@ -40,6 +65,9 @@ type CanvasStageProps = {
   penColor: string;
   penThickness: number;
   onSelectElement: (id: string | null) => void;
+  onCropChange: (crop: CropState) => void;
+  onCropChangeCommitted: () => void;
+  onCutoutImageLoaded: (imageUrl: string) => void;
   onCommitStroke: (stroke: Stroke) => void;
   onMoveText: (id: string, patch: Partial<TextElement>) => void;
   onMoveStamp: (id: string, patch: Partial<PlacedStamp>) => void;
@@ -49,6 +77,7 @@ export function CanvasStage(props: CanvasStageProps) {
   const sourceImage = useImageElement(props.sourceImageUrl);
   const cutoutImage = useImageElement(props.cutoutImageUrl);
   const [draftStroke, setDraftStroke] = useState<number[] | null>(null);
+  const showSourceLayer = !cutoutImage || props.blurStrength > 0;
 
   const stampImages = useMemo(
     () =>
@@ -62,7 +91,25 @@ export function CanvasStage(props: CanvasStageProps) {
     [props.stamps]
   );
 
-  const crop = props.crop ?? { x: 0, y: 0, width: sourceImage?.width ?? props.width, height: sourceImage?.height ?? props.height };
+  const crop = props.crop ? clampCropRect(props.crop, props.width, props.height) : null;
+  const cropGuide = useMemo(() => {
+    if (!crop || !props.activePreset || !props.guideMargin) {
+      return null;
+    }
+    return {
+      x: crop.x + (crop.width * props.guideMargin.left) / props.activePreset.widthPx,
+      y: crop.y + (crop.height * props.guideMargin.top) / props.activePreset.heightPx,
+      width: crop.width - (crop.width * (props.guideMargin.left + props.guideMargin.right)) / props.activePreset.widthPx,
+      height: crop.height - (crop.height * (props.guideMargin.top + props.guideMargin.bottom)) / props.activePreset.heightPx,
+    };
+  }, [crop, props.activePreset, props.guideMargin]);
+
+  useEffect(() => {
+    if (!cutoutImage || !props.cutoutImageUrl) {
+      return;
+    }
+    props.onCutoutImageLoaded(props.cutoutImageUrl);
+  }, [cutoutImage, props.cutoutImageUrl, props.onCutoutImageLoaded]);
 
   return (
     <div className="canvas-wrap">
@@ -110,24 +157,16 @@ export function CanvasStage(props: CanvasStageProps) {
       >
         <Layer>
           <Rect x={0} y={0} width={props.width} height={props.height} fill={props.previewMode ? "#ffffff" : "#f8fafc"} />
-          {sourceImage ? (
+          {sourceImage && showSourceLayer ? (
             <KonvaImage
               image={sourceImage}
               width={props.width}
               height={props.height}
-              crop={crop}
               filters={props.blurStrength > 0 ? [Konva.Filters.Blur] : []}
               blurRadius={props.blurStrength}
             />
           ) : null}
-          {cutoutImage ? (
-            <KonvaImage
-              image={cutoutImage}
-              width={props.width}
-              height={props.height}
-              crop={crop}
-            />
-          ) : null}
+          {cutoutImage ? <KonvaImage image={cutoutImage} width={props.width} height={props.height} /> : null}
         </Layer>
 
         <Layer>
@@ -156,19 +195,50 @@ export function CanvasStage(props: CanvasStageProps) {
 
         <Layer>
           {props.texts.map((text) => (
-            <Text
-              key={text.id}
-              text={text.content}
-              x={text.x}
-              y={text.y}
-              rotation={text.rotation}
-              fontSize={text.fontSize}
-              fill={text.fontColor}
-              draggable
-              onClick={() => props.onSelectElement(text.id)}
-              onTap={() => props.onSelectElement(text.id)}
-              onDragEnd={(event) => props.onMoveText(text.id, { x: event.target.x(), y: event.target.y() })}
-            />
+            text.backgroundStyle === "none" ? (
+              <Text
+                key={text.id}
+                text={text.content}
+                x={text.x}
+                y={text.y}
+                rotation={text.rotation}
+                fontSize={text.fontSize}
+                fontFamily={text.fontFamily}
+                fill={text.fontColor}
+                draggable
+                onClick={() => props.onSelectElement(text.id)}
+                onTap={() => props.onSelectElement(text.id)}
+                onDragEnd={(event) => props.onMoveText(text.id, { x: event.target.x(), y: event.target.y() })}
+              />
+            ) : (
+              <Label
+                key={text.id}
+                x={text.x}
+                y={text.y}
+                rotation={text.rotation}
+                draggable
+                onClick={() => props.onSelectElement(text.id)}
+                onTap={() => props.onSelectElement(text.id)}
+                onDragEnd={(event) => props.onMoveText(text.id, { x: event.target.x(), y: event.target.y() })}
+              >
+                <Tag
+                  fill={text.backgroundColor ?? "#ffffff"}
+                  stroke={TEXT_BACKGROUND_STROKE}
+                  strokeWidth={1}
+                  cornerRadius={TEXT_BACKGROUND_CORNER_RADIUS}
+                  pointerDirection={getPointerDirection(text.backgroundStyle)}
+                  pointerWidth={TEXT_POINTER_WIDTH}
+                  pointerHeight={TEXT_POINTER_HEIGHT}
+                />
+                <Text
+                  text={text.content}
+                  fontSize={text.fontSize}
+                  fontFamily={text.fontFamily}
+                  fill={text.fontColor}
+                  padding={TEXT_BACKGROUND_PADDING}
+                />
+              </Label>
+            )
           ))}
 
           {props.stamps.map((stamp) => (
@@ -188,28 +258,115 @@ export function CanvasStage(props: CanvasStageProps) {
             />
           ))}
 
-          {!props.previewMode && props.guideMargin ? (
-            <Rect
-              x={props.guideMargin.left}
-              y={props.guideMargin.top}
-              width={props.width - props.guideMargin.left - props.guideMargin.right}
-              height={props.height - props.guideMargin.top - props.guideMargin.bottom}
-              stroke="#ef476f"
-              dash={[8, 6]}
-            />
-          ) : null}
-
-          {!props.previewMode && props.crop ? (
-            <Rect x={18} y={18} width={140} height={48} fill="rgba(20,33,61,0.7)" cornerRadius={12} />
-          ) : null}
-          {!props.previewMode && props.crop ? (
-            <Text
-              x={30}
-              y={30}
-              fill="#ffffff"
-              fontSize={14}
-              text={`crop ${Math.round(props.crop.width)} x ${Math.round(props.crop.height)}`}
-            />
+          {!props.previewMode && props.activePreset && crop ? (
+            <>
+              <Rect
+                x={0}
+                y={0}
+                width={props.width}
+                height={crop.y}
+                fill="rgba(20,33,61,0.56)"
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+              <Rect
+                x={0}
+                y={crop.y}
+                width={crop.x}
+                height={crop.height}
+                fill="rgba(20,33,61,0.56)"
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+              <Rect
+                x={crop.x + crop.width}
+                y={crop.y}
+                width={props.width - crop.x - crop.width}
+                height={crop.height}
+                fill="rgba(20,33,61,0.56)"
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+              <Rect
+                x={0}
+                y={crop.y + crop.height}
+                width={props.width}
+                height={props.height - crop.y - crop.height}
+                fill="rgba(20,33,61,0.56)"
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+              {cropGuide ? (
+                <Rect
+                  x={cropGuide.x}
+                  y={cropGuide.y}
+                  width={cropGuide.width}
+                  height={cropGuide.height}
+                  stroke="#ef476f"
+                  dash={[8, 6]}
+                  listening={false}
+                  name={EXPORT_GUIDE_NAME}
+                />
+              ) : null}
+              <Rect
+                x={crop.x}
+                y={crop.y}
+                width={crop.width}
+                height={crop.height}
+                stroke="#f8fafc"
+                strokeWidth={2}
+                dash={props.selectedTool === "crop" ? [10, 6] : undefined}
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+              <Rect
+                x={crop.x}
+                y={crop.y}
+                width={crop.width}
+                height={crop.height}
+                draggable={props.selectedTool === "crop"}
+                fill="rgba(255,255,255,0.001)"
+                listening={props.selectedTool === "crop"}
+                dragBoundFunc={(position) => ({
+                  x: Math.max(0, Math.min(position.x, props.width - crop.width)),
+                  y: Math.max(0, Math.min(position.y, props.height - crop.height)),
+                })}
+                onDragMove={(event) =>
+                  props.onCropChange({
+                    ...crop,
+                    x: event.target.x(),
+                    y: event.target.y(),
+                  })
+                }
+                onDragEnd={(event) => {
+                  props.onCropChange({
+                    ...crop,
+                    x: event.target.x(),
+                    y: event.target.y(),
+                  });
+                  props.onCropChangeCommitted();
+                }}
+              />
+              <Rect
+                x={18}
+                y={18}
+                width={260}
+                height={48}
+                fill="rgba(20,33,61,0.72)"
+                cornerRadius={12}
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+              <Text
+                x={30}
+                y={31}
+                fill="#ffffff"
+                fontSize={14}
+                text={`${props.activePreset.presetName} ${props.activePreset.widthPx} x ${props.activePreset.heightPx}`}
+                listening={false}
+                name={EXPORT_GUIDE_NAME}
+              />
+            </>
           ) : null}
           {props.selectedElementId ? (
             <Circle x={20} y={20} radius={6} fill="#ef476f" />

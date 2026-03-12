@@ -1,4 +1,4 @@
-import { StampAsset } from "../../../api/dto";
+import { ExportPresetDto, StampAsset } from "../../../api/dto";
 import { CropState, PlacedStamp, TextElement } from "../../../app/store/editorStore";
 import { ToolMode } from "../../../app/store/uiStore";
 import { PenInspector } from "../../drawing/components/PenInspector";
@@ -8,6 +8,7 @@ import { TextInspector } from "../../text/components/TextInspector";
 type EditorSidebarProps = {
   selectedTool: ToolMode;
   crop: CropState | null;
+  activePreset: ExportPresetDto | null;
   blurStrength: number;
   penColor: string;
   penThickness: number;
@@ -32,6 +33,11 @@ export function EditorSidebar(props: EditorSidebarProps) {
 
       {props.selectedTool === "crop" && props.crop ? (
         <>
+          <p className="muted">
+            {props.activePreset
+              ? `${props.activePreset.presetName} (${props.activePreset.widthPx} x ${props.activePreset.heightPx}) の枠を動かして切り出し位置を調整します。`
+              : "右上のサイズ選択で保存サイズを選ぶと、トリミング枠が表示されます。"}
+          </p>
           <div className="field-inline">
             <div className="field-group">
               <label>X</label>
@@ -45,11 +51,21 @@ export function EditorSidebar(props: EditorSidebarProps) {
           <div className="field-inline">
             <div className="field-group">
               <label>幅</label>
-              <input type="number" value={props.crop.width} onChange={(event) => props.onCropChange({ width: Number(event.target.value) })} />
+              <input
+                type="number"
+                value={props.crop.width}
+                disabled={Boolean(props.activePreset)}
+                onChange={(event) => props.onCropChange({ width: Number(event.target.value) })}
+              />
             </div>
             <div className="field-group">
               <label>高さ</label>
-              <input type="number" value={props.crop.height} onChange={(event) => props.onCropChange({ height: Number(event.target.value) })} />
+              <input
+                type="number"
+                value={props.crop.height}
+                disabled={Boolean(props.activePreset)}
+                onChange={(event) => props.onCropChange({ height: Number(event.target.value) })}
+              />
             </div>
           </div>
         </>

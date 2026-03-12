@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
+import { createSnapshotArchive, parseSnapshotArchive } from "../services/snapshotService";
+import { DEFAULT_TEXT_FONT_FAMILY } from "../../../shared/constants/textStyles";
+
+describe("snapshotService", () => {
+  it("1.1.0 スナップショットでテキスト装飾を保存・復元する", async () => {
+    const session = {
+      sessionId: "sess_1",
+      status: "EDITING" as const,
+      sourceImage: {
+        fileName: "sample.png",
+        mimeType: "image/png" as const,
+        widthPx: 400,
+        heightPx: 300,
+        dataUrl: "data:image/png;base64,abc",
+      },
+      canvas: {
+        widthPx: 400,
+        heightPx: 300,
+        zoomRatio: 1,
+      },
+      activePresetId: "preset_1",
+    };
+    const editorState = {
+      crop: { x: 0, y: 0, width: 300, height: 200 },
+      cutout: { status: "IDLE" as const },
+      blurStrength: 0,
+      penColor: "#000000",
+      penThickness: 4,
+      strokes: [],
+      texts: [
+        {
+          id: "text_1",
+          content: "吹き出し",
+          fontSize: 24,
+          fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+          fontColor: "#111827",
+          backgroundStyle: "bubble-right" as const,
+          backgroundColor: "#fff4d6",
+          x: 80,
+          y: 90,
+          rotation: 0,
+          zOrder: 0,
+        },
+      ],
+      stamps: [],
+    };
+
+    const archive = await createSnapshotArchive(session, editorState);
+    const parsed = await parseSnapshotArchive(new File([archive], "snapshot.zip", { type: "application/zip" }));
+
+    expect(parsed.schemaVersion).toBe("1.1.0");
+    expect(parsed.editorState.texts[0]).toMatchObject({
+      fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+      backgroundStyle: "bubble-right",
+      backgroundColor: "#fff4d6",
+    });
+  });
+
+  it("1.0.0 スナップショット読み込み時に新属性を補完する", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "snapshot.json",
+      JSON.stringify({
+        schemaVersion: "1.0.0",
+        session: {
+          sessionId: "sess_legacy",
+          status: "EDITING",
+          sourceImage: {
+            fileName: "legacy.png",
+            mimeType: "image/png",
+            widthPx: 320,
+            heightPx: 240,
+            dataUrl: "data:image/png;base64,legacy",
+          },
+          canvas: {
+            widthPx: 320,
+            heightPx: 240,
+            zoomRatio: 1,
+          },
+        },
+        editorState: {
+          crop: null,
+          cutout: { status: "IDLE" },
+          blurStrength: 0,
+          penColor: "#d62828",
+          penThickness: 6,
+          strokes: [],
+          texts: [
+            {
+              id: "text_legacy",
+              content: "旧データ",
+              fontSize: 20,
+              fontColor: "#222222",
+              x: 40,
+              y: 50,
+              rotation: 0,
+              zOrder: 0,
+            },
+          ],
+          stamps: [],
+        },
+      })
+    );
+
+    const archive = await zip.generateAsync({ type: "blob" });
+    const parsed = await parseSnapshotArchive(new File([archive], "legacy.zip", { type: "application/zip" }));
+
+    expect(parsed.schemaVersion).toBe("1.1.0");
+    expect(parsed.editorState.texts[0]).toMatchObject({
+      fontFamily: DEFAULT_TEXT_FONT_FAMILY,
+      backgroundStyle: "none",
+      backgroundColor: null,
+    });
+  });
+});

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { TextBackgroundStyle } from "../../shared/constants/textStyles";
 
 export type CropState = {
   x: number;
@@ -12,6 +13,10 @@ export type CutoutState = {
   status: "IDLE" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
   resultImageUrl?: string;
   errorMessage?: string;
+  requestStartedAt?: string;
+  lastPolledAt?: string;
+  resultReceivedAt?: string;
+  imageAppliedAt?: string;
 };
 
 export type Stroke = {
@@ -26,7 +31,10 @@ export type TextElement = {
   id: string;
   content: string;
   fontSize: number;
+  fontFamily: string;
   fontColor: string;
+  backgroundStyle: TextBackgroundStyle;
+  backgroundColor: string | null;
   x: number;
   y: number;
   rotation: number;

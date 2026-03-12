@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-export const snapshotSchema = z.object({
-  schemaVersion: z.literal("1.0.0"),
+const textBackgroundStyleSchema = z.enum(["none", "box", "bubble-up", "bubble-right", "bubble-down", "bubble-left"]);
+
+const baseSnapshotSchema = {
   session: z.object({
     sessionId: z.string(),
     status: z.enum(["UNLOADED", "EDITING", "SAVE_CONFIRMING", "SAVED"]),
@@ -33,6 +34,10 @@ export const snapshotSchema = z.object({
       status: z.enum(["IDLE", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED"]),
       resultImageUrl: z.string().optional(),
       errorMessage: z.string().optional(),
+      requestStartedAt: z.string().optional(),
+      lastPolledAt: z.string().optional(),
+      resultReceivedAt: z.string().optional(),
+      imageAppliedAt: z.string().optional(),
     }),
     blurStrength: z.number(),
     penColor: z.string(),
@@ -51,7 +56,10 @@ export const snapshotSchema = z.object({
         id: z.string(),
         content: z.string(),
         fontSize: z.number(),
+        fontFamily: z.string(),
         fontColor: z.string(),
+        backgroundStyle: textBackgroundStyleSchema,
+        backgroundColor: z.string().nullable(),
         x: z.number(),
         y: z.number(),
         rotation: z.number(),
@@ -74,6 +82,38 @@ export const snapshotSchema = z.object({
       })
     ),
   }),
+} as const;
+
+export const snapshotSchema = z.object({
+  schemaVersion: z.literal("1.1.0"),
+  ...baseSnapshotSchema,
+});
+
+export const legacySnapshotSchema = z.object({
+  schemaVersion: z.literal("1.0.0"),
+  session: baseSnapshotSchema.session,
+  editorState: z.object({
+    crop: baseSnapshotSchema.editorState.shape.crop,
+    cutout: baseSnapshotSchema.editorState.shape.cutout,
+    blurStrength: z.number(),
+    penColor: z.string(),
+    penThickness: z.number(),
+    strokes: baseSnapshotSchema.editorState.shape.strokes,
+    texts: z.array(
+      z.object({
+        id: z.string(),
+        content: z.string(),
+        fontSize: z.number(),
+        fontColor: z.string(),
+        x: z.number(),
+        y: z.number(),
+        rotation: z.number(),
+        zOrder: z.number(),
+      })
+    ),
+    stamps: baseSnapshotSchema.editorState.shape.stamps,
+  }),
 });
 
 export type SnapshotDocument = z.infer<typeof snapshotSchema>;
+export type LegacySnapshotDocument = z.infer<typeof legacySnapshotSchema>;

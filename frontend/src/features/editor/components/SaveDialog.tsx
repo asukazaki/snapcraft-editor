@@ -15,12 +15,12 @@ type SaveDialogProps = {
   presets: ExportPresetDto[];
   session: EditorSession;
   editorState: EditorSerializableState;
+  activePreset: ExportPresetDto | null;
   onClose: (reason: "cancel" | "saved") => void;
 };
 
-export function SaveDialog({ open, stage, presets, session, editorState, onClose }: SaveDialogProps) {
+export function SaveDialog({ open, stage, presets, session, editorState, activePreset, onClose }: SaveDialogProps) {
   const [saveType, setSaveType] = useState<"NORMAL" | "PRESET" | "SNAPSHOT">("NORMAL");
-  const [presetId, setPresetId] = useState<string>("");
   const [format, setFormat] = useState<"PNG" | "JPEG">("PNG");
   const [fileName, setFileName] = useState("edited-image");
   const [issues, setIssues] = useState<Array<{ field: string; message: string }>>([]);
@@ -32,21 +32,25 @@ export function SaveDialog({ open, stage, presets, session, editorState, onClose
     if (!open) {
       return;
     }
-    const defaultPreset = presets.find((preset) => preset.category === "LINE_STAMP") ?? presets[0];
-    setPresetId(defaultPreset?.presetId ?? "");
-    setFormat(defaultPreset?.fileFormat ?? "PNG");
+    setSaveType(activePreset ? "PRESET" : "NORMAL");
+    setFormat(activePreset?.fileFormat ?? presets[0]?.fileFormat ?? "PNG");
     setError(null);
-  }, [open, presets]);
+    setIssues([]);
+  }, [activePreset, open, presets]);
 
   if (!open) {
     return null;
   }
 
-  const selectedPreset = saveType === "PRESET" ? presets.find((preset) => preset.presetId === presetId) ?? null : null;
+  const selectedPreset = saveType === "PRESET" ? activePreset : null;
 
   const handleSave = async () => {
     try {
       setError(null);
+      if (saveType === "PRESET" && !selectedPreset) {
+        setIssues([{ field: "preset", message: "右上のサイズ選択から保存サイズを選択してください。" }]);
+        return;
+      }
       const nextIssues = validateExportCondition(editorState, selectedPreset, { format });
       setIssues(nextIssues);
       if (nextIssues.length > 0) {
@@ -66,7 +70,11 @@ export function SaveDialog({ open, stage, presets, session, editorState, onClose
         throw new Error("保存対象のキャンバスが初期化されていません。");
       }
 
-      const blob = await renderExportBlob(stage, selectedPreset, { format, fileName });
+      const blob = await renderExportBlob(stage, selectedPreset, {
+        format,
+        fileName,
+        crop: saveType === "PRESET" ? editorState.crop : null,
+      });
       downloadBlob(blob, `${fileName || "edited-image"}.${format.toLowerCase()}`);
       setSessionStatus("SAVED");
       setToast({ type: "info", message: "画像を保存しました。" });
@@ -103,14 +111,16 @@ export function SaveDialog({ open, stage, presets, session, editorState, onClose
 
         {saveType === "PRESET" ? (
           <div className="field-group">
-            <label>出力プリセット</label>
-            <select value={presetId} onChange={(event) => setPresetId(event.target.value)}>
-              {presets.map((preset) => (
-                <option key={preset.presetId} value={preset.presetId}>
-                  {preset.presetName} ({preset.widthPx}x{preset.heightPx})
-                </option>
-              ))}
-            </select>
+            <label>選択中のサイズ</label>
+            <div className="panel" style={{ padding: 12, borderRadius: 14 }}>
+              {selectedPreset ? (
+                <span>
+                  {selectedPreset.presetName} ({selectedPreset.widthPx}x{selectedPreset.heightPx})
+                </span>
+              ) : (
+                <span>未選択</span>
+              )}
+            </div>
           </div>
         ) : null}
 

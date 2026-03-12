@@ -1,4 +1,5 @@
 import { TextElement } from "../../../app/store/editorStore";
+import { TEXT_BACKGROUND_OPTIONS, TEXT_FONT_PRESETS, TextBackgroundStyle } from "../../../shared/constants/textStyles";
 
 type TextInspectorProps = {
   selectedText: TextElement | null;
@@ -8,6 +9,17 @@ type TextInspectorProps = {
 };
 
 export function TextInspector({ selectedText, onChange, onCreate, onRemove }: TextInspectorProps) {
+  const handleBackgroundStyleChange = (backgroundStyle: TextBackgroundStyle) => {
+    if (!selectedText) {
+      return;
+    }
+
+    onChange({
+      backgroundStyle,
+      backgroundColor: backgroundStyle !== "none" && selectedText.backgroundColor === null ? "#ffffff" : selectedText.backgroundColor,
+    });
+  };
+
   return (
     <div>
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
@@ -24,9 +36,21 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
           </div>
           <div className="field-inline">
             <div className="field-group">
+              <label>フォント</label>
+              <select value={selectedText.fontFamily} onChange={(event) => onChange({ fontFamily: event.target.value })}>
+                {TEXT_FONT_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.fontFamily}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field-group">
               <label>文字色</label>
               <input type="color" value={selectedText.fontColor} onChange={(event) => onChange({ fontColor: event.target.value })} />
             </div>
+          </div>
+          <div className="field-inline">
             <div className="field-group">
               <label>サイズ</label>
               <input
@@ -37,6 +61,24 @@ export function TextInspector({ selectedText, onChange, onCreate, onRemove }: Te
                 onChange={(event) => onChange({ fontSize: Number(event.target.value) })}
               />
             </div>
+            <div className="field-group">
+              <label>背景色</label>
+              <input
+                type="color"
+                value={selectedText.backgroundColor ?? "#ffffff"}
+                onChange={(event) => onChange({ backgroundColor: event.target.value })}
+              />
+            </div>
+          </div>
+          <div className="field-group">
+            <label>シェイプ</label>
+            <select value={selectedText.backgroundStyle} onChange={(event) => handleBackgroundStyleChange(event.target.value as TextBackgroundStyle)}>
+              {TEXT_BACKGROUND_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
         </>
       ) : (

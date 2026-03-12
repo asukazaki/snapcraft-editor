@@ -1,9 +1,11 @@
 import Konva from "konva";
 import { ExportPresetDto } from "../../../api/dto";
+import { CropState } from "../../../app/store/editorStore";
 
 type ExportOptions = {
   format: "PNG" | "JPEG";
   fileName: string;
+  crop: CropState | null;
 };
 
 async function dataUrlToImage(dataUrl: string): Promise<HTMLImageElement> {
@@ -15,12 +17,27 @@ async function dataUrlToImage(dataUrl: string): Promise<HTMLImageElement> {
   });
 }
 
+function withHiddenExportGuides<T>(stage: Konva.Stage, callback: () => T): T {
+  const guideNodes = stage.find(".export-guide");
+  const visibility = guideNodes.map((node) => node.visible());
+
+  guideNodes.forEach((node) => node.visible(false));
+  stage.batchDraw();
+
+  try {
+    return callback();
+  } finally {
+    guideNodes.forEach((node, index) => node.visible(visibility[index] ?? true));
+    stage.batchDraw();
+  }
+}
+
 export async function renderExportBlob(
   stage: Konva.Stage,
   preset: ExportPresetDto | null,
   options: ExportOptions
 ): Promise<Blob> {
-  const dataUrl = stage.toDataURL({ pixelRatio: 1 });
+  const dataUrl = withHiddenExportGuides(stage, () => stage.toDataURL({ pixelRatio: 1 }));
   const image = await dataUrlToImage(dataUrl);
 
   const canvas = document.createElement("canvas");
@@ -35,7 +52,21 @@ export async function renderExportBlob(
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  if (preset && options.crop) {
+    context.drawImage(
+      image,
+      options.crop.x,
+      options.crop.y,
+      options.crop.width,
+      options.crop.height,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+  } else {
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  }
 
   const mimeType = options.format === "PNG" ? "image/png" : "image/jpeg";
   return new Promise((resolve, reject) => {

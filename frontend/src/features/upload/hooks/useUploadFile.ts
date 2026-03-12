@@ -47,8 +47,8 @@ export function useUploadFile() {
     const crop = {
       x: 0,
       y: 0,
-      width: meta.widthPx,
-      height: meta.heightPx,
+      width: canvas.widthPx,
+      height: canvas.heightPx,
     };
     return {
       session: {
