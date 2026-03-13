@@ -31,3 +31,7 @@ test-results/
 
 # Editors and logs
 *.log
+
+# Local-only documents
+プロンプト等/
+成果物のサンプル/
